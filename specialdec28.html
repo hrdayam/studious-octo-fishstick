@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shri Hanuman Chalisa - Heritage Log Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;600&family=Yantra+Manav:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfbf7; /* Heritage Log Cream Background */
+            color: #1a202c;
+        }
+        h1, h2, h3, .serif {
+            font-family: 'Playfair Display', serif;
+        }
+        .hindi-text {
+            font-family: 'Yantra Manav', sans-serif;
+        }
+        .ai-glow {
+            box-shadow: 0 0 25px rgba(139, 92, 246, 0.1);
+        }
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .loading-pulse {
+            animation: pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .animate-bar {
+            animation: fillBar 1.5s ease-out forwards;
+        }
+        @keyframes fillBar { from { width: 0%; } }
+        
+        .book-spine {
+            box-shadow: inset 4px 0 10px rgba(0,0,0,0.1), 5px 5px 15px rgba(0,0,0,0.15);
+        }
+
+        /* AI Content Styling */
+        .ai-content h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: #4338ca; margin-top: 1rem; margin-bottom: 0.5rem; font-weight: bold; }
+        .ai-content b, .ai-content strong { color: #ea580c; font-weight: 600; }
+        .ai-content ul { list-style-type: none; padding-left: 0; margin-top: 0.5rem; }
+        .ai-content li { position: relative; padding-left: 1.2rem; margin-bottom: 0.5rem; }
+        .ai-content li::before { content: "•"; color: #ea580c; position: absolute; left: 0; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Gemini API Configuration ---
+        const apiKey = "AIzaSyAIJGb8A05dnIom8QRMZdYTq4kNkml9Nm4"; 
+        const modelName = "gemini-2.5-flash-preview-09-2025";
+
+        const cleanAIOutput = (text) => {
+            if (!text) return "";
+            return text.replace(/```html/g, '').replace(/```/g, '').trim();
+        };
+
+        const callGemini = async (prompt, systemInstruction = "", isJson = false) => {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+            
+            let finalPrompt = prompt;
+            let finalSystemInstruction = systemInstruction || "You are a respectful Vedic scholar.";
+
+            if (!isJson) {
+                const formatInstruction = " IMPORTANT: Output PURE HTML string only. Do not use markdown blocks. Use <b> for highlights, <h3> for headings, <br> for breaks, and <ul><li> for lists. Do NOT use markdown symbols like ** or ### or ```html.";
+                finalPrompt += formatInstruction;
+                finalSystemInstruction += formatInstruction;
+            } else {
+                finalSystemInstruction += " Output strictly valid JSON only. Do not wrap in markdown code blocks.";
+            }
+            
+            const payload = {
+                contents: [{ parts: [{ text: finalPrompt }] }],
+                systemInstruction: { parts: [{ text: finalSystemInstruction }] },
+                generationConfig: isJson ? { responseMimeType: "application/json" } : undefined
+            };
+
+            const retryFetch = async (retries = 3, delay = 2000) => {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 429) {
+                        throw new Error("Rate limit exceeded");
+                    }
+
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(errData.error?.message || `API Error: ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    
+                    if (!rawText) return "Maaf kijiye, koi uttar nahi mila.";
+                    return cleanAIOutput(rawText);
+
+                } catch (error) {
+                    if (retries > 0) {
+                        const waitTime = error.message.includes("Rate limit") ? delay * 2 : delay;
+                        console.warn(`Retrying AI call... (${retries} left). Waiting ${waitTime}ms`);
+                        await new Promise(res => setTimeout(res, waitTime));
+                        return retryFetch(retries - 1, delay * 1.5);
+                    } else {
+                        console.error("Gemini Error:", error);
+                        return "High traffic on Heritage AI. Please wait a moment and try again.";
+                    }
+                }
+            };
+
+            return await retryFetch();
+        };
+
+        // --- Icons ---
+        const IconWrapper = ({ children, size = 24, className = "" }) => (
+            <svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>
+        );
+        const BookOpen = (p) => <IconWrapper {...p}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></IconWrapper>;
+        const ScrollIcon = (p) => <IconWrapper {...p}><path d="M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 0l-2-2m2 2l-2 2m-14 0l2-2m-2 2l2 2"></path></IconWrapper>;
+        const Sparkles = (p) => <IconWrapper {...p}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M3 5h4"/><path d="M21 17v4"/><path d="M19 19h4"/></IconWrapper>;
+        const MessageCircle = (p) => <IconWrapper {...p}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 1 1-7.6-13.5 8.38 8.38 0 0 1 3.8.9L21 3z"></path></IconWrapper>;
+        const BrainIcon = (p) => <IconWrapper {...p}><path d="M12 2a10 10 0 0 1 10 10 10 10 0 0 1-10 10 10 10 0 0 1-10-10 10 10 0 0 1 10-10z"></path><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></IconWrapper>;
+        const User = (p) => <IconWrapper {...p}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></IconWrapper>;
+        const Award = (p) => <IconWrapper {...p}><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></IconWrapper>;
+        const Star = (props) => (<IconWrapper {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></IconWrapper>);
+        const ExternalLink = (props) => (<IconWrapper {...props}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></IconWrapper>);
+        const ShareIcon = (props) => (<IconWrapper {...props}><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></IconWrapper>);
+        const Copy = (props) => (<IconWrapper {...props}><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></IconWrapper>);
+
+        // --- Helper Components ---
+        const FormatAIResponse = ({ text }) => {
+            if (!text) return null;
+            const safeHTML = window.DOMPurify ? window.DOMPurify.sanitize(text) : text;
+            return (
+                <div 
+                    className="ai-content space-y-3 text-gray-700 leading-relaxed text-sm font-light tracking-wide"
+                    dangerouslySetInnerHTML={{ __html: safeHTML }}
+                />
+            );
+        };
+
+        const LanguageSelector = ({ onSelect, disabled }) => (
+            <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-indigo-100 animate-in fade-in">
+                <span className="text-xs font-bold text-gray-400 uppercase tracking-widest self-center mr-2">Translate:</span>
+                {['Original', 'English', 'Hindi'].map(lang => (
+                    <button 
+                        key={lang}
+                        onClick={() => onSelect(lang)}
+                        disabled={disabled}
+                        className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-colors uppercase ${disabled ? 'opacity-50 cursor-not-allowed bg-gray-100' : 'border-indigo-200 text-indigo-600 hover:bg-indigo-50 bg-white'}`}
+                    >
+                        {lang}
+                    </button>
+                ))}
+            </div>
+        );
+
+        // --- Data ---
+        const tulsidasProfile = {
+            name: "Goswami Tulsidas",
+            fullName: "Tulsidas",
+            type: "Saint Profile", 
+            community: "Sarayupareen Brahmin",
+            dates: "1532 – 1623 CE",
+            location: "Rajapur (UP) / Varanasi",
+            role: "Saint, Poet & Philosopher",
+            tagline: "The Author of the People's Scripture",
+            rating: 5.1,
+            // Clean URL, no brackets
+            image: "https://wallpapersafari.com/image/tulsidas-wallpapers.jpg",
+            imagePosition: "top", 
+            attributes: [
+                { label: "Bhakti (Devotion)", value: 100, color: "bg-red-500" },
+                { label: "Literary Mastery", value: 100, color: "bg-orange-500" },
+                { label: "Spiritual Impact", value: 100, color: "bg-yellow-500" },
+                { label: "Sanskrit Vidya", value: 98, color: "bg-blue-500" },
+                { label: "Social Reform", value: 95, color: "bg-green-500" }
+            ],
+            // Clean URLs
+            links: [
+                { title: "Encyclopedia Britannica", url: "https://www.britannica.com/biography/Tulsidas" },
+                { title: "Bhakti Movement Profile", url: "https://en.wikipedia.org/wiki/Tulsidas" }
+            ],
+            content: `Goswami Tulsidas was a realized soul and one of the greatest poets in human history. Born into a Sarayupareen Brahmin family, his early life was marked by abandonment and struggle, but he found his purpose in the devotion of Shri Rama.
+
+He is best known for composing the <strong>Ramcharitmanas</strong>, which brought the story of Rama from Sanskrit to the common Awadhi language. Legend has it that Hanuman ji himself assisted Tulsidas in his spiritual journey.
+
+He composed the <strong>Hanuman Chalisa</strong> while reportedly being imprisoned by Emperor Akbar, using the power of these 40 verses to invoke the protection of Mahabali Hanuman.
+
+<strong>Key Contributions:</strong>
+<ul>
+<li><strong>Democratizing Devotion:</strong> Made spiritual wisdom accessible to the masses by writing in vernacular languages.</li>
+<li><strong>Sankat Mochan:</strong> Established the famous Sankat Mochan temple in Kashi.</li>
+<li><strong>Literary Works:</strong> Vinaya Patrika, Dohavali, and Gitavali are among his other masterpieces.</li>
+</ul>` 
+        };
+
+        const chalisaData = {
+            intro: "Composed in Awadhi, the Hanuman Chalisa is a 40-verse spiritual masterpiece. It is the sound of courage.",
+            verses: [
+                { type: "Doha", text: "श्रीगुरु चरन सरोज रज निज मनु मुकुरु सुधारि।\nबरनऊँ रघुबर बिमल जसु जो दायकु फल चारि॥", meaning: "Cleansing the mirror of my mind with the dust of my Guru's feet, I describe the pure glory of Sri Ram." },
+                { type: "Doha", text: "बुद्धिहीन तनु जानिके सुमिरौं पवन-कुमार।\nबल बुधि बिद्या देहु मोहिं हरहु कलेस बिकार॥", meaning: "Knowing my intellect is limited, I call upon the Son of the Wind to grant me strength and wisdom." },
+                { type: "Chaupai 1", text: "जय हनुमान ज्ञान गुन सागर।\nजय कपीस तिहुँ लोक उजागर॥", meaning: "Victory to Hanuman, ocean of wisdom and virtue. Victory to the Lord of Monkeys, the light of the three worlds." },
+                { type: "Chaupai 2", text: "राम दूत अतुलित बल धामा।\nअंजनि-पुत्र पवनसुत नामा॥", meaning: "Messenger of Rama, abode of incomparable power, Anjani's son." },
+                { type: "Chaupai 3", text: "महाबीर बिक्रम बजरंगी।\nकुमति निवार सुमति के संगी॥", meaning: "Great hero, mighty as a thunderbolt, you dispel evil thoughts." },
+                { type: "Chaupai 4", text: "कंचन बरन बिराज सुबेसा।\nकानन कुंडल कुंचित केसा॥", meaning: "Golden-hued and beautifully dressed, with curly hair and ear-rings." },
+                { type: "Chaupai 5", text: "हाथ बज्र औ ध्वजा बिराजै।\nकाँधे मूँज जनेऊ साजै॥", meaning: "Holding a thunderbolt and a flag, with a sacred thread of Munj grass." },
+                { type: "Chaupai 6", text: "शंकर सुवन केसरीनंदन।\nतेज प्रताप महा जग बंदन॥", meaning: "Avatar of Shiva and son of Kesari, your brilliance is worshiped by the world." },
+                { type: "Chaupai 7", text: "बिद्याबान गुनी अति चातुर।\nराम काज करिबे को आतुर॥", meaning: "Highly learned and wise, you are always eager to serve Rama." },
+                { type: "Chaupai 8", text: "प्रभु चरित्र सुनिबे को रसिया।\nराम लखन सीता मन बसिया॥", meaning: "You delight in listening to the stories of the Lord. Rama dwells in your heart." },
+                { type: "Chaupai 9", text: "सूक्ष्म रूप धरि सियहिं दिखावा।\nबिकट रूप धरि लंक जरावा॥", meaning: "You appeared before Sita in a tiny form and burned Lanka in a colossal form." },
+                { type: "Chaupai 10", text: "भीम रूप धरि असुर सँहारे।\nरामचन्द्र के काज सँवारे॥", meaning: "Assuming a giant form, you destroyed demons and fulfilled Rama's tasks." },
+                { type: "Chaupai 11", text: "लाय सजीवन लखन जियाये।\nश्रीरघुबीर हरषि उर लाये॥", meaning: "You brought the Sanjeevani herb to revive Lakshman; Rama embraced you." },
+                { type: "Chaupai 12", text: "रघुपति कीन्ही बहुत बड़ाई।\nतुम मम प्रिय भरतहि सम भाई॥", meaning: "Rama praised you greatly, saying you are as dear to him as his brother Bharat." },
+                { type: "Chaupai 13", text: "सहस बदन तुम्हरो जस गावैं।\nअस कहि श्रीपति कंठ लगावैं॥", meaning: "May the thousand-mouthed serpent sing your glory, said Rama while embracing you." },
+                { type: "Chaupai 14", text: "सनकादिक ब्रह्मादि मुनीसा।\nनारद सारद सहित अहीसा॥", meaning: "Sages like Sanaka, Brahma, and others, including Narada and Sharada, sing your praise." },
+                { type: "Chaupai 15", text: "जम कुबेर दिगपाल जहाँ ते।\nकबि कोबिद कहि सके कहाँ ते॥", meaning: "Even Yamraj, Kubera, and the guardians of directions cannot fully describe your greatness." },
+                { type: "Chaupai 16", text: "तुम उपकार सुग्रीवहिं कीन्हा।\nराम मिलाय राज पद दीन्हा॥", meaning: "You helped Sugriva by introducing him to Rama and securing his throne." },
+                { type: "Chaupai 17", text: "तुम्हरो मंत्र बिभीषन माना।\nलंकेस्वर भए सब जग जाना॥", meaning: "Vibhishana followed your counsel and became the Lord of Lanka, as the world knows." },
+                { type: "Chaupai 18", text: "जुग सहस्र जोजन पर भानू।\nलील्यो ताहि मधुर फल जानू॥", meaning: "You swallowed the Sun, thousands of miles away, thinking it to be a sweet fruit." },
+                { type: "Chaupai 19", text: "प्रभु मुद्रिका मेलि मुख माहीं।\nजलधि लाँघि गये अचरज नाहीं॥", meaning: "Holding the Lord's ring in your mouth, you leapt across the ocean without surprise." },
+                { type: "Chaupai 20", text: "दुर्गम काज जगत के जेते।\nसुगम अनुग्रह तुम्हरे तेते॥", meaning: "All difficult tasks in this world become easy through your grace." },
+                { type: "Chaupai 21", text: "राम दुआरे तुम रखवारे।\nहोत न आज्ञा बिनु पैसारे॥", meaning: "You are the sentinel at Rama's gate; none can enter without your permission." },
+                { type: "Chaupai 22", text: "सब सुख लहै तुम्हारी सरना।\nतुम रक्षक काहू को डर ना॥", meaning: "All happiness is found in your refuge. With you as protector, there is nothing to fear." },
+                { type: "Chaupai 23", text: "आपन तेज सम्हारो आपै।\nतीनों लोक हाँक तें काँपै॥", meaning: "Only you can control your brilliance; all three worlds tremble at your roar." },
+                { type: "Chaupai 24", text: "भूत पिसाच निकट नहिं आवै।\nमहाबीर जब नाम सुनावै॥", meaning: "Ghosts and evil spirits stay away when the name of Mahavir is heard." },
+                { type: "Chaupai 25", text: "नासै रोग हरै सब पीरा।\nजपत निरंतर हनुमत बीरा॥", meaning: "All diseases and pains vanish by chanting the name of the brave Hanuman." },
+                { type: "Chaupai 26", text: "संकट तें हनुमान छुड़ावै।\nमन क्रम बचन ध्यान जो लावै॥", meaning: "Hanuman delivers from trouble those who focus on him in thought, word, and deed." },
+                { type: "Chaupai 27", text: "सब पर राम तपस्वी राजा।\nतिन के काज सकल तुम साजा॥", meaning: "Rama is the supreme ascetic King, and you accomplished all his missions." },
+                { type: "Chaupai 28", text: "और मनोरथ जो कोई लावै।\nसोइ अमित जीवन फल पावै॥", meaning: "Whoever brings their desires to you, obtains the ultimate fruit of life." },
+                { type: "Chaupai 29", text: "चारों जुग परताप तुम्हारा।\nहै परसिद्ध जगत उजियारा॥", meaning: "Your glory spans across the four ages and illuminates the whole world." },
+                { type: "Chaupai 30", text: "साधु संत के तुम रखवारे।\nअसुर निकंदन राम दुलारे॥", meaning: "You are the protector of saints and the destroyer of demons, Rama's beloved." },
+                { type: "Chaupai 31", text: "अष्ट सिद्धि नौ निधि के दाता।\nअस बर दीन जानकी माता॥", meaning: "Bestower of eight siddhis and nine nidhis, as granted by Mother Janaki." },
+                { type: "Chaupai 32", text: "राम रसायन तुम्हरे पासा।\nसदा रहो रघुपति के दासा॥", meaning: "You possess the medicine of Rama's devotion; may you always be his servant." },
+                { type: "Chaupai 33", text: "तुम्हरे भजन राम को पावै।\nजनम जनम के दुख बिसरावै॥", meaning: "Through your devotion, one finds Rama and forgets the sorrows of many births." },
+                { type: "Chaupai 34", text: "अंत काल रघुबर पुर जाई।\nजहाँ जन्म हरि-भक्त कहाई॥", meaning: "At the end of life, one goes to Rama's abode and is known as a devotee of Hari." },
+                { type: "Chaupai 35", text: "और देवता चित्त न धरई।\nहनुमत सेइ सर्ब सुख करई॥", meaning: "One need not seek other deities; service to Hanuman grants all happiness." },
+                { type: "Chaupai 36", text: "संकट कटै मिटै सब पीरा।\nजो सुमिरै हनुमत बलबीरा॥", meaning: "All miseries cease and pains end for those who remember the mighty Hanuman." },
+                { type: "Chaupai 37", text: "जय जय जय हनुमान गोसाईं।\nकृपा करहु गुरुदेव की नाईं॥", meaning: "Victory to Hanuman! Grant your grace like a divine teacher." },
+                { type: "Chaupai 38", text: "जो सत बार पाठ कर कोई।\nछूटहि बंदि महा सुख होई॥", meaning: "Whoever chants this a hundred times is freed from bondage and finds great joy." },
+                { type: "Chaupai 39", text: "जो यह पढ़ै हनुमान चालीसा।\nहोय सिद्धि साखी गौरीसा॥", meaning: "Whoever recites the Hanuman Chalisa will attain success, as witnessed by Lord Shiva." },
+                { type: "Chaupai 40", text: "तुलसीदास सदा हरि चेरा।\nकीजै नाथ हृदय मँह डेरा॥", meaning: "Tulsidas is ever the servant of Hari. Lord, please dwell in my heart." },
+                
+                { type: "Final Doha", text: "पवनतनय संकट हरन मंगल मूरति रूप।\nराम लखन सीता सहित हृदय बसहु सुर भूप॥", meaning: "O Son of Wind, destroyer of miseries, dwell in my heart with Rama, Lakshmana, and Sita." }
+            ]
+        };
+
+        // --- Sub-Components ---
+        const StarRating = ({ rating, max = 5 }) => {
+            const stars = [];
+            const isExceptional = rating > 5;
+            const displayRating = isExceptional ? 5 : rating;
+
+            for (let i = 1; i <= 5; i++) {
+                stars.push(
+                    <Star 
+                        key={i} 
+                        size={16} 
+                        className={i <= displayRating ? (isExceptional ? "text-orange-500 fill-current" : "text-yellow-400 fill-current") : "text-gray-300"} 
+                    />
+                );
+            }
+            return (
+                <div className="flex gap-2 items-center">
+                    <div className="flex gap-0.5">{stars}</div>
+                    <span className={`ml-2 text-sm font-bold ${isExceptional ? "text-orange-600" : "text-gray-700"}`}>
+                        {rating}/{max} {isExceptional && "✨"}
+                    </span>
+                </div>
+            );
+        };
+
+        const AttributeBar = ({ label, value, color }) => (
+            <div className="mb-3">
+                <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1"><span>{label}</span><span>{value}%</span></div>
+                <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden"><div className={`h-full ${color} rounded-full animate-bar`} style={{ width: `${value}%` }}></div></div>
+            </div>
+        );
+
+        const Divider = () => (
+            <div className="flex items-center justify-center my-12 opacity-50"><div className="h-px bg-gray-300 w-full max-w-xs"></div><div className="mx-4 text-orange-500 text-xl">✤</div><div className="h-px bg-gray-300 w-full max-w-xs"></div></div>
+        );
+
+        const ProfileCard = ({ profile }) => {
+            const [copied, setCopied] = useState(false);
+            const handleCopy = () => {
+                const tempDiv = document.createElement("div");
+                tempDiv.innerHTML = profile.content;
+                const cleanContent = tempDiv.textContent || tempDiv.innerText;
+                const text = `${profile.name} (${profile.dates})\n${profile.tagline}\n\n${cleanContent}`;
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try { document.execCommand('copy'); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (err) { console.error('Copy failed', err); }
+                document.body.removeChild(textArea);
+            };
+
+            const handleShare = async () => { 
+                if (navigator.share) {
+                    try { await navigator.share({ title: profile.name, text: profile.tagline, url: window.location.href }); } catch(e) {}
+                }
+            };
+            
+            return (
+                <div className="bg-white rounded-xl overflow-hidden flex flex-col md:flex-row mb-16 relative shadow-lg border border-gray-200">
+                    <div className="w-full md:w-1/3 bg-slate-50 p-6 border-r border-gray-100 flex flex-col justify-between">
+                        <div>
+                            <div className="mb-6 relative">
+                                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden shadow-md bg-gray-200 group">
+                                    <img 
+                                        src={profile.image} 
+                                        alt={profile.name} 
+                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                                        style={{ objectPosition: profile.imagePosition || 'center' }} 
+                                        onError={(e) => { e.target.src = "https://via.placeholder.com/400x500?text=Image+Unavailable";}}
+                                    />
+                                </div>
+                            </div>
+                            <span className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-3 bg-blue-100 text-blue-800">{profile.type}</span>
+                            <h2 className="serif text-2xl font-bold text-gray-900 mb-1">{profile.name}</h2>
+                            <p className="text-sm text-gray-500 italic mb-4">{profile.dates}</p>
+                            <div className="mb-6">
+                                <p className="text-xs font-bold uppercase text-gray-400 mb-2 tracking-widest">
+                                    Brahminical Rating 
+                                    {profile.rating > 5 && <span className="ml-2 bg-orange-100 text-orange-700 px-1 rounded text-[9px] border border-orange-200">EXCEPTIONAL</span>}
+                                </p>
+                                <StarRating rating={profile.rating} />
+                            </div>
+                            <div className="pt-6 border-t border-gray-100">
+                                <p className="text-xs font-bold uppercase text-gray-400 mb-3">Attributes</p>
+                                {profile.attributes.map((attr, idx) => (<AttributeBar key={idx} label={attr.label} value={attr.value} color={attr.color} />))}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="w-full md:w-2/3 p-8 flex flex-col relative">
+                        <div className="flex-grow">
+                            <h3 className="serif text-xl font-bold text-gray-800 mb-2">{profile.tagline}</h3>
+                            <p className="text-xs font-bold text-gray-400 uppercase mb-6 border-b pb-4">Birthplace: {profile.location}</p>
+                            <div className="prose prose-slate text-gray-600 leading-relaxed mb-6 whitespace-pre-line" dangerouslySetInnerHTML={{ __html: profile.content }} />
+                        </div>
+                        <div className="mt-8 pt-4 border-t border-gray-100 flex flex-wrap gap-3">
+                            <span className="text-xs font-bold text-gray-400 uppercase mr-2 self-center">Sources:</span>
+                            {profile.links.map((link, idx) => (
+                                <a key={idx} href={link.url} target="_blank" className="flex items-center gap-1 text-[10px] font-bold text-orange-600 bg-orange-50 px-3 py-1.5 rounded-full hover:bg-orange-100 transition-colors uppercase tracking-wider">
+                                    <span>{link.title}</span><ExternalLink size={10} />
+                                </a>
+                            ))}
+                        </div>
+                        <div className="flex gap-2 mt-4 pt-4 border-t border-gray-100">
+                             <button onClick={handleShare} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex-shrink-0 bg-indigo-100 text-indigo-700 hover:bg-indigo-200">
+                                <ShareIcon size={16} /> Share
+                            </button>
+                            <button 
+                                onClick={handleCopy}
+                                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex-shrink-0 ${copied ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+                            >
+                                {copied ? <span>Copied!</span> : <><Copy size={16} /> Copy Text</>}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const HeritageQuiz = () => {
+            const [step, setStep] = useState(0);
+            const [score, setScore] = useState(0);
+            const [finished, setFinished] = useState(false);
+            const [loading, setLoading] = useState(false);
+            const [quizData, setQuizData] = useState([
+                { q: "Hanuman Chalisa mein kul kitni chaupaiyan (verses) hain?", a: ["20", "40", "100", "50"], correct: 1 },
+                { q: "Tulsidas ji ne Ramcharitmanas kis bhasha mein likhi?", a: ["Sanskrit", "Hindi", "Awadhi", "Pali"], correct: 2 },
+                { q: "Ashta Siddhi aur Nav Nidhi ka vardaan kisne diya?", a: ["Sri Rama", "Lord Shiva", "Mata Janaki", "Lord Brahma"], correct: 2 }
+            ]);
+            const [userAnswers, setUserAnswers] = useState([]);
+
+            const handleAnswer = (idx) => {
+                const isCorrect = idx === quizData[step].correct;
+                if (isCorrect) setScore(score + 1);
+                
+                setUserAnswers([...userAnswers, { 
+                    question: quizData[step].q, 
+                    selected: quizData[step].a[idx], 
+                    correct: quizData[step].a[quizData[step].correct], 
+                    isCorrect 
+                }]);
+                
+                if (step + 1 < quizData.length) setStep(step + 1);
+                else setFinished(true);
+            };
+
+            const generateNewQuiz = async () => {
+                setLoading(true);
+                setStep(0);
+                setScore(0);
+                setFinished(false);
+                setUserAnswers([]);
+                try {
+                    const prompt = `Generate 3 new multiple choice questions about Hanuman Chalisa, Ramayana, or Tulsidas. Output ONLY valid JSON array: [{"q": "Question", "a": ["Opt1", "Opt2", "Opt3", "Opt4"], "correct": index}]`;
+                    const res = await callGemini(prompt, "You are a quiz generator.", true); 
+                    const cleanRes = res.replace(/```json/g, '').replace(/```/g, '').trim();
+                    const newQuestions = JSON.parse(cleanRes);
+                    if(Array.isArray(newQuestions)) setQuizData(newQuestions);
+                } catch(e) { console.error("Quiz gen error", e); }
+                finally { setLoading(false); }
+            };
+
+            return (
+                <div className="bg-white rounded-xl shadow-lg p-10 mb-16 relative overflow-hidden border-l-8 border-purple-600">
+                    <div className="absolute top-0 right-0 p-8 opacity-10"><BrainIcon size={80} className="text-purple-600" /></div>
+                    <div className="relative z-10">
+                        <div className="flex justify-between items-center mb-8">
+                            <h3 className="serif text-3xl font-bold flex items-center gap-3 text-gray-900">
+                                <BrainIcon className="text-purple-600" /> The Heritage Quiz
+                            </h3>
+                            <button onClick={generateNewQuiz} disabled={loading} className="text-xs font-bold text-purple-600 bg-purple-50 px-3 py-1 rounded-full hover:bg-purple-100 flex items-center gap-1 transition-colors">
+                                <Sparkles size={12} className={loading ? "animate-spin" : ""} /> {loading ? "Generating..." : "New AI Quiz"}
+                            </button>
+                        </div>
+                        {!finished ? (
+                            <div className="space-y-6">
+                                <p className="text-lg font-bold text-gray-700">Q: {quizData[step].q}</p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    {quizData[step].a.map((opt, i) => (
+                                        <button key={i} onClick={() => handleAnswer(i)} className="text-left px-6 py-4 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 transition-all font-medium text-gray-600">
+                                            {opt}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="text-center py-6">
+                                <h4 className="serif text-4xl font-bold text-purple-700 mb-2">Brahmnical Knowledge Score</h4>
+                                <p className="text-2xl text-gray-800 font-bold mb-6">{score}/{quizData.length}</p>
+                                <div className="text-left space-y-4 mb-8 bg-gray-50 p-6 rounded-xl border border-gray-200">
+                                    <h5 className="font-bold text-gray-500 uppercase text-xs tracking-widest border-b pb-2 mb-2">Result Review</h5>
+                                    {userAnswers.map((ans, i) => (
+                                        <div key={i} className="text-sm border-b border-gray-100 pb-2 last:border-0">
+                                            <p className="font-bold text-gray-800 mb-1">{i+1}. {ans.question}</p>
+                                            <div className="flex flex-col sm:flex-row gap-2">
+                                                <span className={ans.isCorrect ? "text-green-600 font-medium" : "text-red-500 font-medium"}>You: {ans.selected} {ans.isCorrect ? "✓" : "✗"}</span>
+                                                {!ans.isCorrect && <span className="text-green-600 font-medium">Correct: {ans.correct}</span>}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <button onClick={() => {setStep(0); setScore(0); setFinished(false); setUserAnswers([]);}} className="bg-purple-600 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-purple-700 transition-all">Retry Quiz</button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const Lexicon = () => {
+            const [term, setTerm] = useState("");
+            const [definition, setDefinition] = useState("");
+            const [originalDefinition, setOriginalDefinition] = useState(""); 
+            const [loading, setLoading] = useState(false);
+
+            const handleSearch = async (e) => {
+                e.preventDefault();
+                if (!term) return;
+                setLoading(true);
+                try {
+                    const prompt = `Define the term "${term}" in the context of Hanuman Chalisa or Vedic spirituality. 
+                    Provide 1. Meaning, 2. Significance. Format as HTML.`;
+                    const res = await callGemini(prompt, "You are a spiritual dictionary.");
+                    setDefinition(res);
+                    setOriginalDefinition(res); 
+                } catch(e) {
+                    setDefinition("Could not find definition.");
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const translateLexicon = async (lang) => {
+                 if(!originalDefinition) return;
+                 if (lang === 'Original') {
+                     setDefinition(originalDefinition);
+                     return;
+                 }
+                 setLoading(true);
+                 try {
+                     const res = await callGemini(`Translate this HTML content to ${lang} but keep the formatting tags (<b>, <br>) intact: ${originalDefinition}`, "Translator");
+                     setDefinition(res);
+                 } catch(e) {} finally { setLoading(false); }
+            }
+
+            return (
+                <div className="bg-gray-100 rounded-3xl p-10 md:p-14 border border-gray-200 mb-20">
+                    <h3 className="serif text-3xl font-bold text-gray-900 mb-8 text-center">Lexicon of Devotion</h3>
+                    
+                    {/* Search Bar */}
+                    <div className="max-w-md mx-auto mb-10">
+                         <form onSubmit={handleSearch} className="relative">
+                            <input type="text" value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search term (e.g., 'Anjaniputra')..." className="w-full px-6 py-3 rounded-full border border-gray-300 focus:outline-none focus:border-orange-500 shadow-sm text-sm" />
+                            <button type="submit" disabled={loading} className="absolute right-2 top-1.5 bottom-1.5 bg-orange-600 text-white px-4 rounded-full text-xs font-bold uppercase tracking-wider hover:bg-orange-700 transition-colors flex items-center gap-1">{loading ? "..." : "Find"}</button>
+                        </form>
+                        {definition && (
+                            <div className="mt-6 p-6 bg-white rounded-xl border border-orange-100 shadow-sm animate-in fade-in slide-in-from-top-2">
+                                <div className="text-sm text-gray-700 leading-relaxed mb-4">
+                                     <FormatAIResponse text={definition} />
+                                </div>
+                                <LanguageSelector onSelect={translateLexicon} disabled={loading} />
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-10">
+                        <div className="space-y-2 border-l-4 border-orange-200 pl-4 bg-white p-4 rounded-r-lg shadow-sm">
+                            <h4 className="font-bold text-orange-700 uppercase tracking-widest text-xs mb-1">Kapeesh</h4>
+                            <p className="text-gray-600 text-sm italic">The Lord of Monkeys (Kapi + Ish). Symbolic of mastering the restless mind.</p>
+                        </div>
+                        <div className="space-y-2 border-l-4 border-blue-200 pl-4 bg-white p-4 rounded-r-lg shadow-sm">
+                            <h4 className="font-bold text-blue-700 uppercase tracking-widest text-xs mb-1">Ashta Siddhi</h4>
+                            <p className="text-gray-600 text-sm italic">Eight spiritual powers granted to Hanuman ji by Sita Mata, including Anima and Mahima.</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const VerseCard = ({ verse, showMeaning }) => {
+            const [insight, setInsight] = useState("");
+            const [originalInsight, setOriginalInsight] = useState(""); 
+            const [loading, setLoading] = useState(false);
+            const [isOpen, setIsOpen] = useState(false);
+
+            const getVerseInsight = async () => {
+                if (insight) { setIsOpen(!isOpen); return; }
+                setLoading(true);
+                setIsOpen(true);
+                try {
+                    const prompt = `Spiritual meaning of Hanuman Chalisa verse: "${verse.text}". Explain in Hindi (Latin).`;
+                    const res = await callGemini(prompt);
+                    setInsight(res);
+                    setOriginalInsight(res);
+                } catch (e) { setInsight("Network error."); }
+                finally { setLoading(false); }
+            };
+            
+            const translateInsight = async (lang) => {
+                 if (lang === 'Original') {
+                     setInsight(originalInsight);
+                     return;
+                 }
+                 setLoading(true);
+                 try {
+                     const res = await callGemini(`Translate this spiritual insight to ${lang}, keeping HTML format: ${originalInsight}`, "Translator");
+                     setInsight(res);
+                 } catch(e) {} finally { setLoading(false); }
+            }
+
+            return (
+                <div className="bg-white rounded-xl p-6 mb-6 shadow-sm border border-gray-200 transition-all hover:shadow-md relative group">
+                    <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-white border border-gray-200 text-gray-500 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-sm">{verse.type}</div>
+                    <div className="hindi-text text-2xl md:text-3xl text-center leading-loose font-medium text-gray-800 whitespace-pre-line mt-2 mb-4">{verse.text}</div>
+                    {showMeaning && <div className="text-center text-gray-600 text-sm italic font-light border-t border-gray-100 pt-3 animate-in fade-in">{verse.meaning}</div>}
+                    <div className="mt-5 flex justify-center">
+                        <button onClick={getVerseInsight} className="group/btn flex items-center gap-2 px-5 py-2 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 uppercase tracking-widest transition-all">
+                            <Sparkles size={12} className={loading ? 'animate-spin' : ''} />{loading ? "Divining..." : isOpen ? "Close Insight" : "Divine Insight"}
+                        </button>
+                    </div>
+                    {isOpen && (
+                        <div className="mt-4 p-5 bg-purple-50 rounded-xl border border-purple-100 animate-in slide-in-from-top-2">
+                             {loading ? <div className="text-center text-xs">Loading...</div> : <><FormatAIResponse text={insight} /><LanguageSelector onSelect={translateInsight} disabled={loading} /></>}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const MuseumCase = ({ title, desc, imageUrl, exhibitId, badge, sourceUrl, sourceTitle }) => (
+            <div className="mb-20">
+                <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-amber-900 text-amber-50 p-2 rounded-lg shadow-lg"><ScrollIcon size={24} /></div>
+                        <div>
+                            <h3 className="serif text-xl font-bold text-gray-900">{title}</h3>
+                            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">Exhibit ID: {exhibitId}</p>
+                        </div>
+                    </div>
+                    {badge && <span className="bg-orange-600 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter">{badge}</span>}
+                </div>
+                <div className="bg-white rounded-2xl overflow-hidden shadow-2xl border border-gray-100 group">
+                    <div className="h-auto overflow-hidden bg-gray-50 flex items-center justify-center p-4">
+                        <img src={imageUrl} alt={title} className="max-w-full h-auto rounded-xl shadow-xl group-hover:scale-[1.01] transition-transform duration-700" 
+                             onError={(e) => { e.target.src = '[https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Hanuman_at_Sankat_Mochan_Temple.jpg/800px-Hanuman_at_Sankat_Mochan_Temple.jpg](https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Hanuman_at_Sankat_Mochan_Temple.jpg/800px-Hanuman_at_Sankat_Mochan_Temple.jpg)'; }}
+                        />
+                    </div>
+                    <div className="p-10 bg-gradient-to-b from-white to-orange-50/30 text-center">
+                        <p className="text-gray-600 leading-relaxed italic text-sm mb-6">"{desc}"</p>
+                        {sourceUrl && (<a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 uppercase tracking-widest hover:text-amber-900 transition-colors"><ExternalLink size={12} /> Source: {sourceTitle}</a>)}
+                    </div>
+                </div>
+            </div>
+        );
+
+        const App = () => {
+            const [count, setCount] = useState(0);
+            const [showMeaning, setShowMeaning] = useState(false);
+            const [query, setQuery] = useState("");
+            const [aiResponse, setAiResponse] = useState("");
+            const [originalAiResponse, setOriginalAiResponse] = useState(""); 
+            const [asking, setAsking] = useState(false);
+
+            // Japa Counter: Vibration on increment, Celebration on 108
+            const handleCount = () => {
+                const newCount = count + 1;
+                setCount(newCount);
+                if (navigator.vibrate) navigator.vibrate(50); // Haptic feedback
+                if (newCount % 108 === 0) {
+                     if (navigator.vibrate) navigator.vibrate([200, 100, 200]); // Long vibrate on 108
+                     alert("Jai Shri Ram! You have completed 108 chants.");
+                }
+            };
+
+            const handleAsk = async (e) => {
+                e.preventDefault();
+                if(!query) return;
+                setAsking(true);
+                try {
+                    const res = await callGemini(query, "You are a mystical guide. Answer about Hanuman/Vedas in Hinglish.");
+                    setAiResponse(res);
+                    setOriginalAiResponse(res);
+                } catch(e) { setAiResponse("Connection Error."); }
+                finally { setAsking(false); }
+            };
+
+             const translateChat = async (lang) => {
+                 if (lang === 'Original') {
+                     setAiResponse(originalAiResponse);
+                     return;
+                 }
+                 setAsking(true);
+                 try {
+                     const res = await callGemini(`Translate this response to ${lang} but keep HTML tags: ${originalAiResponse}`, "Translator");
+                     setAiResponse(res);
+                 } catch(e) {} finally { setAsking(false); }
+            }
+
+            return (
+                <div className="min-h-screen pb-20">
+                    <header className="bg-white/90 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
+                        <div className="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-orange-600 text-white p-2 rounded-lg shadow-sm"><BookOpen size={24} /></div>
+                                <div>
+                                    <h1 className="serif text-xl font-bold text-gray-900 leading-none">The Heritage Log</h1>
+                                    <p className="text-xs text-gray-500 font-medium uppercase tracking-widest mt-1">Devotional Archives</p>
+                                </div>
+                            </div>
+                            <div className="bg-gray-900 text-white rounded-full pl-4 pr-1.5 py-1.5 shadow-lg flex items-center gap-3 relative overflow-hidden">
+                                <span className="text-[10px] font-bold uppercase opacity-50 relative z-10">Target 108</span>
+                                <span className="font-bold text-lg w-8 text-center relative z-10">{count}</span>
+                                <button onClick={handleCount} className="bg-orange-600 w-8 h-8 rounded-full flex items-center justify-center hover:bg-orange-500 transition-all font-black text-xl active:scale-95 relative z-10">+</button>
+                                <div className="absolute left-0 top-0 h-full bg-orange-600/20 transition-all duration-300" style={{width: `${(count % 108) / 108 * 100}%`}}></div>
+                            </div>
+                        </div>
+                    </header>
+                    <main className="max-w-4xl mx-auto px-6 py-12">
+                        <div className="text-center mb-16">
+                            <div className="inline-block p-4 bg-orange-50 rounded-full mb-6 text-orange-600 text-4xl">ॐ</div>
+                            <h2 className="serif text-5xl md:text-7xl font-bold text-gray-900 mb-6 leading-tight">Shri Hanuman <br/> Chalisa</h2>
+                            <p className="text-gray-600 text-lg max-w-2xl mx-auto leading-relaxed italic border-l-4 border-orange-400 pl-4">{chalisaData.intro}</p>
+                        </div>
+                        <div className="bg-white rounded-2xl p-10 mb-20 border border-gray-200 shadow-lg relative overflow-hidden">
+                            <div className="absolute top-0 right-0 p-10 opacity-10"><BrainIcon size={120} className="text-indigo-500" /></div>
+                            <div className="relative z-10">
+                                <h3 className="serif text-3xl text-gray-900 mb-6 flex items-center gap-3"><Sparkles className="text-indigo-500" /> Ask Heritage AI</h3>
+                                <form onSubmit={handleAsk} className="relative mb-8">
+                                    <input type="text" value={query} onChange={(e)=>setQuery(e.target.value)} placeholder="Ask about Tulsidas, Hanuman ji, or Vedic history..." className="w-full bg-gray-50 border border-gray-200 rounded-lg py-4 px-6 text-gray-800 placeholder-gray-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all shadow-inner" />
+                                    <button type="submit" disabled={asking} className="absolute right-2 top-2 bottom-2 bg-indigo-600 hover:bg-indigo-700 text-white px-6 rounded-md font-bold uppercase text-[10px] tracking-widest transition-colors">{asking ? "..." : "Consult"}</button>
+                                </form>
+                                {aiResponse && <div className="p-8 bg-indigo-50 border border-indigo-100 rounded-xl animate-in fade-in"><FormatAIResponse text={aiResponse} /><LanguageSelector onSelect={translateChat} disabled={asking} /></div>}
+                            </div>
+                        </div>
+                        <ProfileCard profile={tulsidasProfile} />
+                        <MuseumCase 
+                            title="The Sankat Mochan Tradition" 
+                            desc="This sacred portrait captures the divine strength of Hanuman ji, established in Kashi by Goswami Tulsidas. Legend has it that Tulsidas composed the Hanuman Chalisa while under royal arrest, invoking the 'Vajra' power of the monkey god. Since then, it has been the spiritual armor of millions, preserved across centuries through the Brahmin literary tradition." 
+                            // Fixed Image Link (Direct URL)
+                            imageUrl="https://tse3.mm.bing.net/th/id/OIP.Fk9ZnnV_fdfo9GydCOZ-ZgHaHv?rs=1&pid=ImgDetMain&o=7&rm=3" 
+                            exhibitId="SM-2025-ARCHIVE" 
+                            badge="Sacred Legacy" 
+                            sourceUrl="https://en.wikipedia.org/wiki/Sankat_Mochan_Hanuman_Temple" 
+                            sourceTitle="Sankat Mochan Temple Official" 
+                        />
+                        <Divider />
+                        <div className="mb-20">
+                            <div className="flex justify-between items-end mb-10 border-b border-gray-200 pb-4">
+                                <div><h3 className="serif text-3xl text-gray-900">The Verses</h3><p className="text-gray-500 text-sm mt-1">40 Chaupais of Protection</p></div>
+                                <button onClick={() => setShowMeaning(!showMeaning)} className="text-orange-600 text-xs font-bold uppercase tracking-widest hover:text-orange-800 transition-colors">{showMeaning ? "Hide Meanings" : "View Meanings"}</button>
+                            </div>
+                            {chalisaData.verses.map((v, i) => (<VerseCard key={i} verse={v} showMeaning={showMeaning} />))}
+                        </div>
+                        <HeritageQuiz />
+                        <Lexicon />
+                        <div className="text-center pt-20 border-t border-gray-200 mt-20">
+                            <p className="royal-font text-2xl text-gray-800 mb-4">Jai Shri Ram</p>
+                            <p className="text-gray-500 text-xs uppercase tracking-[0.3em]">Heritage Archives 2025</p>
+                            <div className="flex justify-center gap-6 mt-8">
+                                <a href="[https://heritagelog.blogspot.com](https://heritagelog.blogspot.com)" target="_blank" className="text-gray-400 hover:text-orange-600 text-xs transition-colors">Main Blog</a>
+                                <a href="[https://heritagelog.netlify.app](https://heritagelog.netlify.app)" target="_blank" className="text-gray-400 hover:text-orange-600 text-xs transition-colors">Encyclopedia</a>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

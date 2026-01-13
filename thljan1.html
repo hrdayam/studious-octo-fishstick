@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Heritage Log - January 1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfbf7;
+        }
+        h1, h2, h3, .serif {
+            font-family: 'Playfair Display', serif;
+        }
+        .animate-bar {
+            animation: fillBar 1.5s ease-out forwards;
+        }
+        @keyframes fillBar {
+            from { width: 0%; }
+        }
+        strong {
+            color: #1a202c;
+            font-weight: 700;
+        }
+        /* AI Typing Animation */
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 3px;
+        }
+
+        /* --- New Animations --- */
+        .hover-lift {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .fade-in-up {
+            animation: fadeInUp 0.8s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stagger-1 { animation-delay: 100ms; }
+        .stagger-2 { animation-delay: 200ms; }
+        .stagger-3 { animation-delay: 300ms; }
+        .stagger-4 { animation-delay: 400ms; }
+
+        /* Confetti Animation */
+        @keyframes fall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(300px) rotate(360deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            top: -10px;
+            opacity: 0;
+            z-index: 0;
+        }
+        .animate-pulse-slow {
+            animation: pulse 3s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        
+        // API Key Configuration
+        const API_KEY = "AIzaSyCtf3Z3_Kgn1ajV6OUV6ZDDug0Qjg_FYyY";
+
+        // --- Helper Functions ---
+        const formatText = (text) => {
+            if (!text) return "";
+            let formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            formatted = formatted.replace(/\*(.*?)\*/g, '<em>$1</em>');
+            return formatted;
+        };
+
+        const cleanAIOutput = (text) => {
+            if (!text) return "";
+            return text.replace(/```json/g, '').replace(/```html/g, '').replace(/```/g, '').trim();
+        };
+
+        const callGemini = async (prompt, systemInstruction = "", isJson = false) => {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+            
+            // Adjust payload for JSON mode
+            const generationConfig = isJson 
+                ? { responseMimeType: "application/json" } 
+                : undefined;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: generationConfig
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) {
+                    console.error(`Gemini API Error: ${response.status} ${response.statusText}`);
+                    return null;
+                }
+
+                const data = await response.json();
+                
+                const candidateText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!candidateText) {
+                    console.warn("No text returned from Gemini API", data);
+                    return null;
+                }
+
+                return cleanAIOutput(candidateText);
+            } catch (error) {
+                console.error("AI Error:", error);
+                return null;
+            }
+        };
+
+        // --- Icon Components ---
+        const IconWrapper = ({ children, size = 24, className = "" }) => (
+            <svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>
+        );
+        const Star = (props) => (<IconWrapper {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></IconWrapper>);
+        const Copy = (props) => (<IconWrapper {...props}><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></IconWrapper>);
+        const ShareIcon = (props) => (<IconWrapper {...props}><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></IconWrapper>);
+        const Calendar = (props) => (<IconWrapper {...props}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></IconWrapper>);
+        const BookOpen = (props) => (<IconWrapper {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></IconWrapper>);
+        const Award = (props) => (<IconWrapper {...props}><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></IconWrapper>);
+        const User = (props) => (<IconWrapper {...props}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></IconWrapper>);
+        const ExternalLink = (props) => (<IconWrapper {...props}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></IconWrapper>);
+        const Quote = (props) => (<IconWrapper {...props}><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path></IconWrapper>);
+        const ClockIcon = (props) => (<IconWrapper {...props}><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></IconWrapper>);
+        const ScrollIcon = (props) => (<IconWrapper {...props}><path d="M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 0l-2-2m2 2l-2 2m-14 0l2-2m-2 2l2 2"></path></IconWrapper>);
+        const BrainIcon = (props) => (<IconWrapper {...props}><path d="M12 2a10 10 0 0 1 10 10 10 10 0 0 1-10 10 10 10 0 0 1-10-10 10 10 0 0 1 10-10z"></path><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></IconWrapper>);
+        const SunIcon = (props) => (<IconWrapper {...props}><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></IconWrapper>);
+        const SparklesIcon = (props) => (<IconWrapper {...props}><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></IconWrapper>);
+        const SendIcon = (props) => (<IconWrapper {...props}><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></IconWrapper>);
+        const TreeIcon = (props) => (<IconWrapper {...props}><path d="M12 2L12 22"></path><path d="M8 7L16 7"></path><path d="M6 12L18 12"></path><path d="M7 17L17 17"></path></IconWrapper>);
+        const SageIcon = (props) => (<IconWrapper {...props}><path d="M12 22c4.97 0 9-1.8 9-4V7a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v11c0 2.2 4.03 4 9 4z"></path><path d="M12 18v-9"></path><path d="M9 13l3 4 3-4"></path></IconWrapper>);
+        const CloseIcon = (props) => (<IconWrapper {...props}><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></IconWrapper>);
+
+        // Data Store for January 1
+        const profiles = [
+            {
+                id: 1,
+                name: "Mahadev Desai",
+                fullName: "Mahadev Haribhai Desai",
+                type: "Birth Anniversary",
+                dates: "Jan 1, 1892 - Aug 15, 1942",
+                tagline: "The Boswell of Gandhi",
+                community: "Anavil Brahmin",
+                location: "Surat, Gujarat",
+                role: "Secretary & Writer",
+                rating: 5.0,
+                image: "[https://images.hindustantimes.com/rf/image_size_630x354/HT/p2/2017/08/11/Pictures/mahadev-desai-with-mahatma-gandhi_ea98c86e-7e65-11e7-a713-31f90463e8eb.jpg](https://images.hindustantimes.com/rf/image_size_630x354/HT/p2/2017/08/11/Pictures/mahadev-desai-with-mahatma-gandhi_ea98c86e-7e65-11e7-a713-31f90463e8eb.jpg)",
+                imagePosition: "top",
+                links: [
+                    { title: "Gandhi Heritage", url: "[https://www.gandhiheritageportal.org/](https://www.gandhiheritageportal.org/)" },
+                    { title: "Wikipedia", url: "[https://en.wikipedia.org/wiki/Mahadev_Desai](https://en.wikipedia.org/wiki/Mahadev_Desai)" }
+                ],
+                attributes: [
+                    { label: "Intellect", value: 100, color: "bg-blue-600" },
+                    { label: "Devotion", value: 100, color: "bg-orange-500" },
+                    { label: "Journalism", value: 95, color: "bg-gray-600" }
+                ],
+                content: `Born on New Year's Day in 1892, **Mahadev Desai** was the personal secretary and chronicler of Mahatma Gandhi. An Anavil Brahmin from Gujarat, his intellectual prowess was such that Gandhi famously remarked, "I am content to be a pygmy to Mahadev's giant." He joined Gandhi in 1917 and remained his shadow until his death in 1942 at the Aga Khan Palace during the Quit India movement.
+
+His diaries, spanning decades, are the single most important source of the history of the Indian freedom struggle, capturing every nuance of Gandhi's life and thoughts with scholarly precision. Beyond being a scribe, he was a freedom fighter, a lawyer, and a translator of exemplary skill, rendering Gandhi's Gujarati autobiography into the English classic "The Story of My Experiments with Truth".
+
+**Key Legacy:**
+• **The Diaries:** His voluminous diaries (Day-to-Day with Gandhi) are a literary monument.
+• **Translation:** He translated Gandhi's autobiography, *The Story of My Experiments with Truth*, into English.`
+            },
+            {
+                id: 2,
+                name: "Dr. R.A. Mashelkar",
+                fullName: "Raghunath Anant Mashelkar",
+                type: "Birth Anniversary",
+                dates: "Born Jan 1, 1943",
+                tagline: "The Scientist of Innovation",
+                community: "Goan Brahmin",
+                location: "Mashel, Goa",
+                role: "Chemical Engineer & FRS",
+                rating: 4.9,
+                image: "[https://mashelkar.com/wp-content/uploads/2024/04/Banner-1.png](https://mashelkar.com/wp-content/uploads/2024/04/Banner-1.png)",
+                imagePosition: "top",
+                links: [
+                    { title: "Official Site", url: "[http://www.mashelkar.com/](http://www.mashelkar.com/)" }
+                ],
+                attributes: [
+                    { label: "Innovation", value: 100, color: "bg-purple-600" },
+                    { label: "Leadership", value: 95, color: "bg-indigo-600" },
+                    { label: "Patents", value: 100, color: "bg-green-600" }
+                ],
+                content: `Dr. R.A. Mashelkar, born on this day in 1943, is a chemical engineer and one of India's most celebrated scientists. Serving as the Director General of CSIR, he transformed it into a user-focused, performance-driven organization. He is a Fellow of the Royal Society (FRS) and a recipient of the Padma Vibhushan. He famously led the technical battle against the US patent on Turmeric, establishing a precedent for protecting traditional Indian knowledge.
+
+His philosophy of "Gandhian Engineering" — "Getting More from Less for More" — advocates for high-quality, affordable innovation for the masses. He has chaired numerous high-powered committees on issues ranging from auto fuel policy to spurious drugs, shaping India's scientific policy landscape.
+
+**Key Legacy:**
+• **Patent Rights:** Led the successful challenge against US patents on Turmeric and Basmati rice.
+• **CSIR Transformation:** Revitalized India's largest R&D organization.`
+            },
+            {
+                id: 3,
+                name: "Satyendra Nath Bose",
+                fullName: "Satyendra Nath Bose",
+                type: "Birth Anniversary (1894)",
+                dates: "Jan 1, 1894 - Feb 4, 1974",
+                tagline: "Father of the 'God Particle'",
+                community: "Bengali Brahmin",
+                location: "Calcutta, Bengal",
+                role: "Theoretical Physicist",
+                rating: 5.0,
+                image: "[https://tse1.explicit.bing.net/th/id/OIP.dG5daj6Eu41ha-Sg3PSCrgAAAA?rs=1&pid=ImgDetMain&o=7&rm=3](https://tse1.explicit.bing.net/th/id/OIP.dG5daj6Eu41ha-Sg3PSCrgAAAA?rs=1&pid=ImgDetMain&o=7&rm=3)",
+                imagePosition: "top",
+                links: [ { title: "Bose-Einstein Stats", url: "[https://en.wikipedia.org/wiki/Bose%E2%80%93Einstein_statistics](https://en.wikipedia.org/wiki/Bose%E2%80%93Einstein_statistics)" } ],
+                attributes: [ { label: "Physics", value: 100, color: "bg-blue-600" }, { label: "Mathematics", value: 100, color: "bg-indigo-600" }, { label: "Legacy", value: 100, color: "bg-purple-600" } ],
+                content: `Born into a Bengali Brahmin family in 1894, **Satyendra Nath Bose** was a self-taught titan of theoretical physics. In 1924, he derived Planck's law of black-body radiation without reference to classical physics. When his paper was rejected, he sent it directly to Albert Einstein, who recognized its genius, translated it into German, and submitted it on his behalf. This collaboration birthed **Bose-Einstein Statistics** and the state of matter known as the **Bose-Einstein Condensate**.
+
+The class of subatomic particles known as **Bosons** (including the Higgs Boson) was named in his honor by Paul Dirac. A true polymath, Bose was also an esraj player and a scholar of literature, famously advocating for teaching science in mother tongues.
+
+**Key Legacy:**
+• **Quantum Mechanics:** Provided the foundation for quantum statistics.
+• **Global Impact:** His work remains central to modern physics, yet he famously never received the Nobel Prize.`
+            },
+            {
+                id: 4,
+                name: "Sudhanshu Mani",
+                fullName: "Sudhanshu Mani",
+                type: "Birth Anniversary",
+                dates: "Born Jan 1",
+                tagline: "Father of Vande Bharat",
+                community: "Brahmin (Uttar Pradesh)",
+                location: "Lucknow, Uttar Pradesh",
+                role: "Railway Engineer",
+                rating: 4.9,
+                image: "[https://wp.scoopwhoop.com/wp-content/uploads/2019/01/5c2dbf84fb77853e34f19804_7dae6037-0108-4e91-b4b0-0dffa2d172ba.jpg](https://wp.scoopwhoop.com/wp-content/uploads/2019/01/5c2dbf84fb77853e34f19804_7dae6037-0108-4e91-b4b0-0dffa2d172ba.jpg)",
+                imagePosition: "center",
+                links: [ { title: "Train 18 Story", url: "[https://en.wikipedia.org/wiki/Vande_Bharat_Express](https://en.wikipedia.org/wiki/Vande_Bharat_Express)" } ],
+                attributes: [ { label: "Innovation", value: 100, color: "bg-orange-600" }, { label: "Engineering", value: 95, color: "bg-gray-600" }, { label: "Vision", value: 95, color: "bg-blue-600" } ],
+                content: `Sudhanshu Mani, a visionary railway engineer from Uttar Pradesh, is celebrated as the "Father of Vande Bharat". As the General Manager of the Integral Coach Factory (ICF) in Chennai, he spearheaded the **Train 18** project, leading a dedicated team to design and build India's first indigenous semi-high-speed train in a record 18 months, at half the cost of import.
+
+His leadership broke bureaucratic inertia, proving that Indian engineering could match global standards without relying on foreign technology. He chronicled this journey in his book "My Train 18 Story", inspiring a new generation of engineers to believe in "Make in India".
+
+**Key Legacy:**
+• **Make in India:** A shining example of indigenous manufacturing and design.
+• **Modernization:** Kickstarted the transformation of Indian Railways.`
+            },
+            {
+                id: 5,
+                name: "Vidya Balan",
+                fullName: "Vidya Balan",
+                type: "Birth Anniversary",
+                dates: "Born Jan 1, 1979",
+                tagline: "Redefining Women in Cinema",
+                community: "Palakkad Iyer",
+                location: "Mumbai, Maharashtra",
+                role: "Actor",
+                rating: 4.8,
+                image: "[https://images.indianexpress.com/2024/04/MixCollage-19-Apr-2024-10-09-AM-1832.jpg](https://images.indianexpress.com/2024/04/MixCollage-19-Apr-2024-10-09-AM-1832.jpg)",
+                imagePosition: "top",
+                links: [ { title: "Filmography", url: "[https://en.wikipedia.org/wiki/Vidya_Balan](https://en.wikipedia.org/wiki/Vidya_Balan)" } ],
+                attributes: [ { label: "Acting", value: 95, color: "bg-pink-600" }, { label: "Impact", value: 90, color: "bg-purple-500" }, { label: "Arts", value: 95, color: "bg-red-500" } ],
+                content: `Born into a Palakkad Iyer family, **Vidya Balan** single-handedly challenged the male-dominated narratives of the Hindi film industry. Known for her powerful female-led roles in films like *The Dirty Picture* (for which she won a National Award), *Kahaani*, and *Sherni*, she pioneered a change in how women were portrayed on screen, proving that a heroine could carry a film to box-office success without a male lead.
+
+A recipient of the Padma Shri, she is also known for her cultural pride, frequently championing traditional Indian handlooms and sarees on international platforms, bringing the elegance of the Kanjeevaram to the global red carpet.
+
+**Key Legacy:**
+• **Breaking Stereotypes:** Proved that women-centric films could be massive commercial successes.
+• **Cultural Pride:** Often seen championing traditional Indian handlooms and sarees.`
+            },
+            {
+                id: 6,
+                name: "Nana Patekar",
+                fullName: "Vishwanath 'Nana' Patekar",
+                type: "Birth Anniversary",
+                dates: "Born Jan 1, 1951",
+                tagline: "The Intense Philanthropist",
+                community: "Chitpavan / GSB Heritage",
+                location: "Murud-Janjira, Maharashtra",
+                role: "Actor & Social Worker",
+                rating: 4.9,
+                image: "[https://staticimg.amarujala.com/assets/images/2024/03/05/nana-patakara_4c83aa8739ec6fb8b7e15f87d2afdfba.jpeg](https://staticimg.amarujala.com/assets/images/2024/03/05/nana-patakara_4c83aa8739ec6fb8b7e15f87d2afdfba.jpeg)",
+                imagePosition: "top",
+                links: [ { title: "NAAM Foundation", url: "[https://naampoundation.org/](https://naampoundation.org/)" } ],
+                attributes: [ { label: "Acting", value: 100, color: "bg-gray-700" }, { label: "Service", value: 100, color: "bg-green-600" }, { label: "Simplicity", value: 95, color: "bg-blue-600" } ],
+                content: `Born Vishwanath Patekar, **Nana Patekar** is an icon of Indian cinema, renowned for his intense acting style and fiery dialogue delivery in films like *Krantiveer* and *Parinda*. Beyond cinema, he is a man of deep simplicity and philanthropy. Associated with the Marathi Brahmin heritage, he used his own resources to co-found the **NAAM Foundation** with Makarand Anaspure.
+
+The foundation works extensively for drought-affected farmers in Maharashtra, adopting villages, reviving rivers, and supporting widows of farmers who committed suicide. He also served in the Territorial Army as a Captain, reflecting his deep commitment to national service.
+
+**Key Legacy:**
+• **NAAM Foundation:** A movement that has collected crores to aid farmers.
+• **Cinema:** A three-time National Award winner known for realistic portrayals.`
+            },
+            {
+                id: 7,
+                name: "Sonali Bendre",
+                fullName: "Sonali Bendre Behl",
+                type: "Birth Anniversary",
+                dates: "Born Jan 1, 1975",
+                tagline: "Strength & Grace",
+                community: "Saraswat Brahmin",
+                location: "Mumbai, Maharashtra",
+                role: "Actor & Author",
+                rating: 4.7,
+                image: "[https://tse4.mm.bing.net/th/id/OIP.wR7zpDF9jRuQh66UUyFUkwHaJQ?rs=1&pid=ImgDetMain&o=7&rm=3](https://tse4.mm.bing.net/th/id/OIP.wR7zpDF9jRuQh66UUyFUkwHaJQ?rs=1&pid=ImgDetMain&o=7&rm=3)",
+                imagePosition: "top",
+                links: [ { title: "Book Club", url: "[https://en.wikipedia.org/wiki/Sonali_Bendre](https://en.wikipedia.org/wiki/Sonali_Bendre)" } ],
+                attributes: [ { label: "Resilience", value: 95, color: "bg-pink-600" }, { label: "Literature", value: 90, color: "bg-indigo-500" }, { label: "Cinema", value: 90, color: "bg-orange-500" } ],
+                content: `Born into a Saraswat Brahmin family, **Sonali Bendre** was a leading actress of the 90s, known for her grace in films like *Sarfarosh* and *Hum Saath-Saath Hain*. In recent years, she has transformed into an icon of resilience, sharing her brave battle against high-grade cancer with dignity and honesty, inspiring millions facing similar struggles.
+
+She reinvented herself as an author and a champion of literature. She runs "Sonali's Book Club," a vibrant online community that promotes reading habits and discusses Indian and international authors, leveraging her celebrity status to revive the habit of reading in the digital age.
+
+**Key Legacy:**
+• **Advocacy:** Raising awareness about cancer and health.
+• **Literature:** Actively promoting Indian and international authors through her platform.`
+            },
+            {
+                id: 8,
+                name: "Deepali Pant Joshi",
+                fullName: "Deepali Pant Joshi",
+                type: "Birth Anniversary",
+                dates: "Jan 1",
+                tagline: "Guardian of Economy",
+                community: "Kumaoni Brahmin",
+                location: "Uttarakhand / India",
+                role: "Economist (RBI)",
+                rating: 4.8,
+                image: "[https://tse3.mm.bing.net/th/id/OIP.ujjyTofM3FXeJpP0NIPqKgAAAA?rs=1&pid=ImgDetMain&o=7&rm=3](https://tse3.mm.bing.net/th/id/OIP.ujjyTofM3FXeJpP0NIPqKgAAAA?rs=1&pid=ImgDetMain&o=7&rm=3)", 
+                imagePosition: "center",
+                links: [ { title: "RBI Profile", url: "[https://rbi.org.in/](https://rbi.org.in/)" } ],
+                attributes: [ { label: "Economics", value: 95, color: "bg-green-700" }, { label: "Policy", value: 95, color: "bg-blue-700" }, { label: "Scholarship", value: 90, color: "bg-gray-600" } ],
+                content: `A prominent Kumaoni Brahmin scholar and economist, **Deepali Pant Joshi** served as the Executive Director of the **Reserve Bank of India (RBI)**. With a doctorate in the political economy of development, she has played a pivotal role in shaping India's banking policies, particularly regarding rural credit and currency management.
+
+She oversaw the RBI's currency management department during critical phases and has authored significant books on financial inclusion. Her work emphasizes that true economic growth must reach the marginalized, reflecting a deep commitment to development economics and social welfare.
+
+**Key Legacy:**
+• **Financial Inclusion:** Spearheaded policies to bring banking to the unbanked.
+• **Currency Management:** Played a key role in the operational management of Indian currency.`
+            },
+            {
+                id: 9,
+                name: "Sri Ramakrishna",
+                fullName: "Gadadhar Chattopadhyay",
+                type: "Kalpataru Diwas (1886)",
+                dates: "Feb 18, 1836 - Aug 16, 1886",
+                tagline: "The Wish-Fulfilling Tree",
+                community: "Bengali Brahmin",
+                location: "Kamarpukur, Bengal",
+                role: "Mystic & Saint",
+                rating: 5.0,
+                image: "[https://tse4.mm.bing.net/th/id/OIP.A4TS-UIhlBWmUDAqmzCWwQHaJQ?rs=1&pid=ImgDetMain&o=7&rm=3](https://tse4.mm.bing.net/th/id/OIP.A4TS-UIhlBWmUDAqmzCWwQHaJQ?rs=1&pid=ImgDetMain&o=7&rm=3)",
+                imagePosition: "top",
+                links: [ { title: "Ramakrishna Math", url: "[https://belurmath.org/](https://belurmath.org/)" } ],
+                attributes: [ { label: "Divinity", value: 100, color: "bg-orange-500" }, { label: "Bhakti", value: 100, color: "bg-red-500" }, { label: "Universalism", value: 100, color: "bg-indigo-600" } ],
+                content: `Born **Gadadhar Chattopadhyay** into a pious Bengali Brahmin family in Kamarpukur, Sri Ramakrishna Paramahansa is the central figure of today's "Kalpataru Diwas." On January 1, 1886, at the Cossipore Garden House, he descended to the garden and revealed his divine nature to his householder disciples, including Girish Chandra Ghosh.
+
+Touching them one by one, he said, "May you all be spiritually awakened!" Instantly, they entered states of ecstasy and realization. He practiced various religious paths—Hinduism (Shakta, Vaishnava, Advaita), Islam, and Christianity—experientially verifying that "Yato Mat, Tato Path" (As many faiths, so many paths), a teaching that forms the bedrock of modern Indian secularism.
+
+**Key Legacy:**
+• **Kalpataru Diwas:** Celebrated globally by the Ramakrishna Mission.
+• **Universal Religion:** His life proved the essential unity of all faiths.`
+            },
+            {
+                id: 10,
+                name: "T.M. Krishna",
+                fullName: "Thodur Madabusi Krishna",
+                type: "Cultural Influence",
+                dates: "Born Jan 22, 1976 (Active Jan 1)",
+                tagline: "Voice of Change",
+                community: "Brahmin (Carnatic Tradition)",
+                location: "Chennai, Tamil Nadu",
+                role: "Vocalist & Activist",
+                rating: 4.6,
+                image: "[https://static.theprint.in/wp-content/uploads/2023/03/TM-Krishna-e1711027170750.jpg](https://static.theprint.in/wp-content/uploads/2023/03/TM-Krishna-e1711027170750.jpg)",
+                imagePosition: "top",
+                links: [ { title: "Website", url: "[https://tmkrishna.com/](https://tmkrishna.com/)" } ],
+                attributes: [ { label: "Music", value: 100, color: "bg-purple-600" }, { label: "Activism", value: 95, color: "bg-red-600" }, { label: "Reform", value: 90, color: "bg-blue-500" } ],
+                content: `As the Chennai Music Season peaks around New Year's, **T.M. Krishna** stands out as a maverick genius. A leading Carnatic vocalist from a traditional Brahmin background, he has actively challenged the caste and class elitism embedded within the art form. He moved his concerts from elite Sabhas to fishing villages (Urur Olcott Kuppam Vizha) and public buses.
+
+Author of the treatise *A Southern Music*, he argues for the separation of the art's aesthetic beauty from its religious orthodoxy. He received the Ramon Magsaysay Award for "ensuring social inclusiveness in culture," sparking a vital, albeit polarized, conversation about the sociology of Indian classical music.
+
+**Key Legacy:**
+• **Social Inclusion:** Breaking the barriers of the 'Sabha' culture.
+• **Magsaysay Award:** Recognized for his social inclusiveness in culture.`
+            },
+            {
+                id: 11,
+                name: "Kailash Nath Katju",
+                fullName: "Kailash Nath Katju",
+                type: "Political Legacy",
+                dates: "Jun 17, 1887 - Feb 17, 1968",
+                tagline: "Pillar of the Republic",
+                community: "Kashmiri Pandit",
+                location: "Jaora, Madhya Pradesh",
+                role: "Union Home Minister",
+                rating: 4.8,
+                image: "[https://www.constitutionofindia.net/wp-content/uploads/2023/01/Kailash-Nath-Katju-300x300.jpg](https://www.constitutionofindia.net/wp-content/uploads/2023/01/Kailash-Nath-Katju-300x300.jpg)",
+                imagePosition: "top",
+                links: [ { title: "History", url: "[https://en.wikipedia.org/wiki/Kailash_Nath_Katju](https://en.wikipedia.org/wiki/Kailash_Nath_Katju)" } ],
+                attributes: [ { label: "Law", value: 100, color: "bg-gray-800" }, { label: "Governance", value: 95, color: "bg-blue-700" }, { label: "Intellect", value: 95, color: "bg-indigo-600" } ],
+                content: `**Kailash Nath Katju**, a prominent Kashmiri Pandit, was a titan of India's legal and political history and the patriarch of a distinguished legal lineage. An eminent jurist, he gained fame for his defense of the accused in the Meerut Conspiracy Case and, most notably, for joining Bhulabhai Desai and Tej Bahadur Sapru in defending the **INA soldiers** at the Red Fort Trials in 1945.
+
+He served as the Governor of Odisha and West Bengal, the Union Home Minister, and later as the Chief Minister of Madhya Pradesh. His contributions laid the administrative and legal foundations of the post-independence republic.
+
+**Key Legacy:**
+• **INA Trials:** Defended the soldiers of Netaji's army at the Red Fort.
+• **Administration:** Laid the foundations for the administration of modern Madhya Pradesh.`
+            }
+        ];
+
+        // --- NEW COMPONENTS FOR AI FEATURES ---
+
+        // New Year Greeting Component
+        const NewYearGreeting = () => {
+            const [visible, setVisible] = useState(true);
+
+            if (!visible) return null;
+
+            // Generate simple confetti pieces
+            const confetti = Array.from({ length: 20 }).map((_, i) => ({
+                id: i,
+                left: Math.random() * 100 + '%',
+                delay: Math.random() * 2 + 's',
+                bg: ['#f59e0b', '#ef4444', '#3b82f6', '#10b981'][Math.floor(Math.random() * 4)]
+            }));
+
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fade-in">
+                    <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full text-center relative border-4 border-amber-400 animate-pop-in overflow-hidden">
+                        {/* Confetti */}
+                        {confetti.map((c) => (
+                            <div 
+                                key={c.id}
+                                className="confetti-piece"
+                                style={{
+                                    left: c.left,
+                                    backgroundColor: c.bg,
+                                    animation: `fall 2.5s linear \${c.delay} infinite`
+                                }}
+                            />
+                        ))}
+
+                        <button 
+                            onClick={() => setVisible(false)}
+                            className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 z-10"
+                        >
+                            <CloseIcon size={24} />
+                        </button>
+                        
+                        <div className="mb-4 text-amber-500 flex justify-center animate-pulse-slow">
+                            <SparklesIcon size={56} />
+                        </div>
+                        
+                        <h2 className="serif text-3xl font-bold text-gray-900 mb-2">Happy New Year!</h2>
+                        
+                        <div className="my-4 py-2 border-t border-b border-orange-100">
+                            <p className="serif text-lg text-orange-700 italic">"Sarve Bhavantu Sukhinah"</p>
+                            <p className="text-xs text-gray-500 uppercase tracking-widest">May everyone be happy</p>
+                        </div>
+
+                        <p className="text-gray-600 mb-6 leading-relaxed">
+                            Wishing everybody a prosperous, healthy, and enlightened 2026.
+                        </p>
+                        
+                        <div className="bg-gradient-to-r from-orange-50 to-amber-50 p-4 rounded-xl border border-orange-200 shadow-sm relative">
+                            <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-white px-2 text-xs font-bold text-orange-400 uppercase tracking-widest">A Message</div>
+                            <p className="text-sm font-medium text-gray-800">
+                                From your Brahminical friend,
+                            </p>
+                            <p className="text-xl font-bold text-orange-700 font-serif mt-1">
+                                Yogketu
+                            </p>
+                        </div>
+                        
+                        <button 
+                            onClick={() => setVisible(false)}
+                            className="mt-6 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white px-8 py-3 rounded-full font-bold transition-all transform hover:scale-105 shadow-lg w-full relative z-10"
+                        >
+                            Enter the Archives
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const DailyBriefing = () => {
+            const [briefing, setBriefing] = useState(null);
+            const [loading, setLoading] = useState(false);
+
+            const getBriefing = async () => {
+                setLoading(true);
+                const prompt = "Summarize the key significance of January 1st based on the profiles (Mahadev Desai, Mashelkar, etc.) and festivals (Kalpataru Diwas) in 3 concise bullet points. Focus on 'New Beginnings'.";
+                const res = await callGemini(prompt, "You are an editor for a heritage magazine.");
+                setBriefing(res);
+                setLoading(false);
+            };
+
+            return (
+                <div className="text-center mb-8 fade-in-up stagger-1">
+                    {!briefing && !loading && (
+                        <button 
+                            onClick={getBriefing}
+                            className="bg-orange-100 hover:bg-orange-200 text-orange-800 px-6 py-2 rounded-full text-sm font-bold transition-colors inline-flex items-center gap-2 hover-lift"
+                        >
+                            <SparklesIcon size={16} /> ✨ Get Daily AI Briefing
+                        </button>
+                    )}
+                    {loading && <div className="text-orange-600 text-sm animate-pulse">Generating Daily Briefing...</div>}
+                    {briefing && (
+                        <div className="bg-orange-50 border border-orange-200 rounded-xl p-6 max-w-2xl mx-auto text-left animate-fade-in shadow-sm hover-lift">
+                            <h4 className="font-bold text-orange-900 mb-2 flex items-center gap-2"><SparklesIcon size={16}/> Daily Briefing</h4>
+                            <div className="text-sm text-gray-700 leading-relaxed prose prose-orange" dangerouslySetInnerHTML={{ __html: formatText(briefing) }}></div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const SankalpaGenerator = () => {
+            const [focus, setFocus] = useState("");
+            const [sankalpa, setSankalpa] = useState(null);
+            const [loading, setLoading] = useState(false);
+
+            const generateSankalpa = async (e) => {
+                e.preventDefault();
+                if (!focus.trim()) return;
+                setLoading(true);
+                const prompt = `Generate a short, inspiring Vedic-style Sankalpa (resolution) for 2026 for a person focusing on '${focus}'. 
+                Return ONLY valid JSON with no markdown formatting. The JSON structure should be:
+                {
+                    "sanskrit": "Sanskrit text here",
+                    "transliteration": "Transliteration here",
+                    "meaning": "English meaning here",
+                    "guidance": "Short actionable spiritual guidance"
+                }`;
+                const res = await callGemini(prompt, "You are a Vedic scholar. Output strictly raw JSON.", true);
+                try {
+                    const parsed = JSON.parse(res);
+                    setSankalpa(parsed);
+                } catch (error) {
+                    console.error("JSON Parsing Error:", error);
+                    setSankalpa({
+                        sanskrit: "Sankalpa Error",
+                        transliteration: "Please try again",
+                        meaning: "The oracle is clouded.",
+                        guidance: "Refocus and retry."
+                    });
+                }
+                setLoading(false);
+            };
+
+            return (
+                <div className="bg-gradient-to-r from-amber-50 to-yellow-50 rounded-xl border border-amber-200 p-8 mb-12 shadow-md relative overflow-hidden hover-lift fade-in-up stagger-3">
+                    <div className="absolute top-0 right-0 p-8 opacity-10"><SparklesIcon size={100} className="text-amber-600" /></div>
+                    <div className="relative z-10 text-center">
+                        <h3 className="serif text-2xl font-bold text-amber-900 mb-2">✨ Create Your 2026 Sankalpa</h3>
+                        <p className="text-sm text-amber-700 mb-6">Enter your focus for the New Year (e.g., Health, Peace, Knowledge), and let Heritage AI craft a Vedic resolution for you.</p>
+                        
+                        <form onSubmit={generateSankalpa} className="flex gap-2 max-w-md mx-auto mb-6">
+                            <input 
+                                type="text" 
+                                value={focus}
+                                onChange={(e) => setFocus(e.target.value)}
+                                placeholder="My focus is..."
+                                className="flex-grow bg-white border border-amber-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-amber-500 outline-none text-gray-800"
+                            />
+                            <button 
+                                type="submit" 
+                                disabled={loading}
+                                className="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-lg font-bold transition-colors disabled:opacity-50"
+                            >
+                                {loading ? "..." : "Generate"}
+                            </button>
+                        </form>
+
+                        {sankalpa && (
+                            <div className="bg-white rounded-xl shadow-sm border border-amber-100 overflow-hidden text-left animate-fade-in mx-auto max-w-lg hover-lift">
+                                <div className="bg-amber-600 p-3 text-white text-center font-bold text-sm tracking-widest uppercase">Your Vedic Resolution</div>
+                                <div className="p-6 space-y-4">
+                                    <div className="text-center">
+                                        <p className="serif text-2xl text-amber-800 font-bold mb-1">{sankalpa.sanskrit}</p>
+                                        <p className="text-xs text-gray-500 italic">{sankalpa.transliteration}</p>
+                                    </div>
+                                    <hr className="border-amber-100"/>
+                                    <div>
+                                        <span className="text-xs font-bold text-amber-600 uppercase">Meaning</span>
+                                        <p className="text-gray-700 text-sm leading-relaxed">{sankalpa.meaning}</p>
+                                    </div>
+                                    <div className="bg-amber-50 p-3 rounded-lg border border-amber-100">
+                                        <span className="text-xs font-bold text-amber-600 uppercase flex items-center gap-1"><SparklesIcon size={12}/> Guidance</span>
+                                        <p className="text-gray-700 text-sm leading-relaxed italic">{sankalpa.guidance}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+        
+        // --- Vedic Wisdom Component ---
+        const VedicWisdom = () => (
+            <div className="bg-[#fff8e1] rounded-xl p-8 border-2 border-amber-200 shadow-sm mb-16 relative overflow-hidden text-center fade-in-up stagger-1 hover-lift">
+                <div className="absolute top-0 left-0 w-full h-2 bg-amber-500"></div>
+                <div className="mb-4 text-amber-700 flex justify-center">
+                    <ScrollIcon size={40} />
+                </div>
+                <h3 className="serif text-xl font-bold text-gray-900 mb-2">Vedic Wisdom</h3>
+                <p className="text-xs font-bold text-amber-600 uppercase tracking-widest mb-6">Invocation for the New Year</p>
+                
+                <div className="serif text-2xl md:text-3xl text-gray-800 font-bold mb-4 leading-relaxed">
+                    "तमसो मा ज्योतिर्गमय"
+                </div>
+                <p className="text-sm font-semibold text-gray-600 mb-4 italic">
+                    "Tamaso ma jyotir gamaya."
+                </p>
+                <div className="w-16 h-0.5 bg-amber-300 mx-auto mb-4"></div>
+                <p className="text-gray-700 max-w-lg mx-auto">
+                    <strong>Meaning:</strong> Lead me from darkness to light.
+                    <br/><br/>
+                    <em>(Brihadaranyaka Upanishad 1.3.28 — A fitting prayer for awakening on Kalpataru Diwas and the start of a new year.)</em>
+                </p>
+            </div>
+        );
+
+        // --- Timeline Component ---
+        const Timeline = () => (
+            <div className="mb-16 pl-4 md:pl-0 fade-in-up stagger-2">
+                <div className="flex items-center gap-3 mb-8">
+                    <div className="bg-gray-200 p-2 rounded-lg text-gray-700"><ClockIcon size={24} /></div>
+                    <h3 className="serif text-xl font-bold text-gray-900">Chronology of January 1</h3>
+                </div>
+                
+                <div className="relative border-l-2 border-gray-200 ml-3 md:ml-6 space-y-8 pb-4">
+                    <div className="relative pl-8">
+                        <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-900 border-4 border-white shadow-sm"></div>
+                        <span className="text-sm font-bold text-orange-600 bg-orange-50 px-2 py-1 rounded inline-block mb-1">1818</span>
+                        <h4 className="font-bold text-gray-800 text-lg">Battle of Koregaon</h4>
+                        <p className="text-sm text-gray-500">The Peshwa's forces clash with the British East India Company, marking a turning point in Maratha history.</p>
+                    </div>
+                    <div className="relative pl-8">
+                        <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-400 border-4 border-white shadow-sm"></div>
+                        <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded inline-block mb-1">1886</span>
+                        <h4 className="font-bold text-gray-800 text-lg">Kalpataru Diwas</h4>
+                        <p className="text-sm text-gray-500">Sri Ramakrishna Paramahansa blesses the devotees at Cossipore, becoming the 'Wish-Fulfilling Tree'.</p>
+                    </div>
+                    <div className="relative pl-8">
+                        <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-400 border-4 border-white shadow-sm"></div>
+                        <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded inline-block mb-1">1892</span>
+                        <h4 className="font-bold text-gray-800 text-lg">Mahadev Desai Born</h4>
+                        <p className="text-sm text-gray-500">The legendary secretary to Mahatma Gandhi is born in Gujarat.</p>
+                    </div>
+                    <div className="relative pl-8">
+                        <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-400 border-4 border-white shadow-sm"></div>
+                        <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded inline-block mb-1">1894</span>
+                        <h4 className="font-bold text-gray-800 text-lg">S.N. Bose Born</h4>
+                        <p className="text-sm text-gray-500">Satyendra Nath Bose, who laid the foundation for Bose-Einstein statistics, is born in Calcutta.</p>
+                    </div>
+                    <div className="relative pl-8">
+                        <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-400 border-4 border-white shadow-sm"></div>
+                        <span className="text-sm font-bold text-red-600 bg-red-50 px-2 py-1 rounded inline-block mb-1">2026</span>
+                        <h4 className="font-bold text-gray-800 text-lg">New Year 2026</h4>
+                        <p className="text-sm text-gray-500">The world steps into a new year, with Brahmin communities observing Guru Pradosh.</p>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- FestivalCard ---
+        const FestivalCard = () => (
+            <div className="bg-gradient-to-br from-orange-50 to-amber-50 rounded-xl shadow-lg border border-orange-200 p-8 mb-12 relative overflow-hidden hover-lift fade-in-up stagger-3">
+                <div className="absolute top-0 right-0 -mt-6 -mr-6 bg-orange-100 rounded-full p-10 opacity-50">
+                    <TreeIcon size={80} className="text-orange-500" />
+                </div>
+                <div className="relative z-10 flex flex-col md:flex-row gap-8 items-center">
+                    <div className="w-full md:w-1/3">
+                        <div className="aspect-square rounded-full overflow-hidden border-4 border-white shadow-md mx-auto relative bg-white flex items-center justify-center">
+                             <img src="[https://upload.wikimedia.org/wikipedia/commons/c/c0/Ramakrishna_Paramhansa.jpg](https://upload.wikimedia.org/wikipedia/commons/c/c0/Ramakrishna_Paramhansa.jpg)" alt="Sri Ramakrishna" className="h-full object-cover" />
+                        </div>
+                    </div>
+                    <div className="w-full md:w-2/3">
+                        <div className="flex items-center gap-2 mb-2">
+                             <span className="bg-orange-600 text-white text-[10px] font-bold px-2 py-1 rounded uppercase tracking-widest">Festival of the Day</span>
+                             <span className="text-orange-800 text-xs font-bold uppercase tracking-widest">January 1</span>
+                        </div>
+                        <h3 className="serif text-3xl font-bold text-gray-900 mb-4" dangerouslySetInnerHTML={{ __html: formatText("Kalpataru Diwas") }}></h3>
+                        <p className="text-gray-700 leading-relaxed mb-4" dangerouslySetInnerHTML={{ __html: formatText("On January 1, 1886, at the Cossipore Garden House, **Sri Ramakrishna Paramahansa** (a Brahmin priest of Dakshineswar) entered a state of ecstasy and blessed his disciples, saying, *\"What more shall I say? May you all be spiritually awakened!\"*") }}></p>
+                        <p className="text-sm text-gray-600 italic border-l-4 border-orange-400 pl-4 mb-4" dangerouslySetInnerHTML={{ __html: formatText("**Significance:** It is believed he became the *Kalpataru* (Wish-Fulfilling Tree) on this day, bestowing spiritual enlightenment upon anyone who approached him.") }}></p>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- RitualWatch ---
+        const RitualWatch = () => (
+            <div className="grid md:grid-cols-2 gap-6 mb-16 fade-in-up stagger-3">
+                <div className="bg-indigo-50 rounded-xl p-6 border border-indigo-100 shadow-sm hover-lift">
+                    <div className="flex items-center gap-2 mb-3 text-indigo-800 font-bold">
+                        <Calendar size={20} />
+                        <span>Guru Pradosh Vrat</span>
+                    </div>
+                    <p className="text-sm text-gray-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: formatText("Today (Jan 1, 2026) is a Thursday, making the Pradosh Vrat a **Guru Pradosh**. It is highly auspicious for worshipping Lord Shiva during the twilight hour (Pradosh Kaal) to seek wisdom and remove obstacles for the year ahead.") }}></p>
+                </div>
+                <div className="bg-slate-50 rounded-xl p-6 border border-slate-200 shadow-sm hover-lift">
+                    <div className="flex items-center gap-2 mb-3 text-slate-800 font-bold">
+                        <ClockIcon size={20} />
+                        <span>New Year Sankalpa</span>
+                    </div>
+                    <p className="text-sm text-gray-700 leading-relaxed" dangerouslySetInnerHTML={{ __html: formatText("While the Vedic New Year is in spring, Brahmin priests perform a *Laukika Sankalpa* (Secular Vow) today in temples worldwide, invoking peace and prosperity for the Gregorian calendar year 2026.") }}></p>
+                </div>
+            </div>
+        );
+
+        // --- MuseumCase ---
+        const exhibits = [
+            {
+                id: "010186 - A",
+                title: "The Garden House at Cossipore",
+                year: "Jan 1, 1886",
+                description: "The site of the 'Kalpataru' event. On this day, Sri Ramakrishna descended from the upper storey to the garden path, blessing the devotees with the words, 'May you all be spiritually awakened.' This marked the birth of the Ramakrishna Mission's global spiritual movement.",
+                image: "[https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Cossipore_Garden_House.jpg/640px-Cossipore_Garden_House.jpg](https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Cossipore_Garden_House.jpg/640px-Cossipore_Garden_House.jpg)"
+            },
+            {
+                id: "010124 - B",
+                title: "Bose-Einstein Correspondence",
+                year: "Circa 1924",
+                description: "This archive commemorates the revolutionary collaboration between Satyendra Nath Bose and Albert Einstein. Bose's paper on Planck's law, initially rejected by journals, was sent to Einstein, who translated it into German. This partnership birthed the field of quantum statistics.",
+                image: "[https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Satyendranath_Bose.jpg/480px-Satyendranath_Bose.jpg](https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Satyendranath_Bose.jpg/480px-Satyendranath_Bose.jpg)"
+            },
+            {
+                id: "010192 - C",
+                title: "The Diaries of Mahadev Desai",
+                year: "1917 - 1942",
+                description: "\"The Shadow of the Mahatma.\" This exhibit honors the meticulous records kept by Mahadev Desai. His diaries are not just personal notes but the primary historical source for understanding the philosophy and daily life of India's independence movement.",
+                image: "[https://upload.wikimedia.org/wikipedia/commons/e/ed/Gandhi_and_Mahadev_Desai_at_Birla_House%2C_Mumbai%2C_April_1939.jpg](https://upload.wikimedia.org/wikipedia/commons/e/ed/Gandhi_and_Mahadev_Desai_at_Birla_House%2C_Mumbai%2C_April_1939.jpg)"
+            }
+        ];
+
+        const MuseumCase = () => (
+            <div className="mb-16 fade-in-up stagger-4">
+                <div className="flex items-center gap-3 mb-8">
+                    <div className="bg-amber-900 text-amber-50 p-2 rounded-lg"><ScrollIcon size={24} /></div>
+                    <h3 className="serif text-xl font-bold text-gray-900">The Archives</h3>
+                </div>
+                
+                <div className="space-y-12">
+                    {exhibits.map((exhibit, index) => (
+                        <div key={index} className="bg-[#1a1a1a] rounded-xl overflow-hidden shadow-2xl border-4 border-amber-900/20 relative group hover-lift">
+                            <div className="absolute top-0 left-0 bg-amber-900 text-amber-50 text-[10px] font-bold px-3 py-1 rounded-br-lg z-10 uppercase tracking-widest">
+                                Exhibit No. {exhibit.id}
+                            </div>
+                            <div className="flex flex-col md:flex-row">
+                                <div className="w-full md:w-1/2 relative h-64 md:h-80 bg-black flex items-center justify-center overflow-hidden">
+                                    <img 
+                                        src={exhibit.image} 
+                                        alt={exhibit.title} 
+                                        className="w-full h-full object-cover p-4 opacity-90 group-hover:opacity-100 transition-opacity duration-700" 
+                                        onError={(e) => {
+                                            e.target.onerror = null; 
+                                            e.target.src = `https://placehold.co/600x400/1a1a1a/FFF?text=${encodeURIComponent(exhibit.title)}`;
+                                        }}
+                                    />
+                                </div>
+                                <div className="w-full md:w-1/2 p-8 bg-[#1a1a1a] text-amber-50 flex flex-col justify-center">
+                                    <h4 className="serif text-2xl text-amber-500 mb-2">{exhibit.title}</h4>
+                                    <p className="text-sm text-gray-500 mb-4 font-mono uppercase tracking-wider">{exhibit.year}</p>
+                                    <div className="w-12 h-0.5 bg-amber-800 mb-6"></div>
+                                    <p className="text-gray-400 leading-relaxed italic mb-4" dangerouslySetInnerHTML={{ __html: formatText(exhibit.description) }}></p>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        // --- AI & Quiz Components ---
+        const HeritageAIChat = () => {
+            const [query, setQuery] = useState("");
+            const [response, setResponse] = useState(null);
+            const [isThinking, setIsThinking] = useState(false);
+
+            const handleAsk = async (e) => {
+                e.preventDefault();
+                if (!query.trim()) return;
+                setIsThinking(true);
+                setResponse(null);
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [{ text: `Context: You are the AI assistant for 'The Heritage Log' magazine edition of January 1 (New Year).
+Profiles featured: Mahadev Desai, Dr. R.A. Mashelkar, Satyendra Nath Bose, Sudhanshu Mani, Vidya Balan, Nana Patekar, Sonali Bendre, Deepali Pant Joshi, Sri Ramakrishna, T.M. Krishna, K.N. Katju.
+Events: Kalpataru Diwas (1886), Battle of Koregaon (1818), Guru Pradosh Vrat (2026).
+User Question: ${query}
+Answer strictly based on Indian heritage, history, and the context provided. Keep it concise.` }]
+                            }]
+                        })
+                    });
+                    const data = await response.json();
+                    const text = data.candidates[0].content.parts[0].text;
+                    setResponse(text);
+                } catch (error) {
+                    setResponse("I'm having trouble connecting to the archives right now. Please try again.");
+                } finally {
+                    setIsThinking(false);
+                }
+            };
+
+            return (
+                <div className="bg-slate-900 rounded-xl p-6 text-white mb-12 shadow-xl border border-slate-700 relative overflow-hidden hover-lift fade-in-up stagger-4">
+                    <div className="absolute top-0 right-0 p-8 opacity-10"><SageIcon size={120} /></div>
+                    <div className="relative z-10">
+                        <div className="flex items-center gap-2 mb-4 text-amber-400 font-bold uppercase tracking-widest text-xs">
+                            <SparklesIcon size={14} /> <span>Heritage AI Beta</span>
+                        </div>
+                        <h3 className="serif text-2xl font-bold mb-2">Ask the Archives</h3>
+                        <p className="text-slate-300 text-sm mb-6">Curious about Kalpataru Diwas or Mahadev Desai? Ask our AI assistant.</p>
+                        
+                        <form onSubmit={handleAsk} className="relative mb-6">
+                            <input 
+                                type="text" 
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="e.g., What is Kalpataru Diwas?"
+                                className="w-full bg-slate-800/50 border border-slate-600 rounded-lg py-3 pl-4 pr-12 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                            />
+                            <button type="submit" className="absolute right-2 top-2 p-1 bg-amber-600 rounded-md hover:bg-amber-500 transition-colors text-white">
+                                <SendIcon size={20} />
+                            </button>
+                        </form>
+
+                        {isThinking && (
+                            <div className="flex gap-1 justify-center py-4">
+                                <div className="w-2 h-2 bg-amber-400 rounded-full typing-dot"></div>
+                                <div className="w-2 h-2 bg-amber-400 rounded-full typing-dot"></div>
+                                <div className="w-2 h-2 bg-amber-400 rounded-full typing-dot"></div>
+                            </div>
+                        )}
+
+                        {response && (
+                            <div className="bg-slate-800/80 rounded-lg p-4 border border-slate-600 animate-fade-in">
+                                <div className="flex gap-3">
+                                    <div className="bg-amber-600 p-1.5 rounded-full h-fit"><SageIcon size={16} /></div>
+                                    <div className="text-sm leading-relaxed text-slate-100 prose prose-invert" dangerouslySetInnerHTML={{ __html: formatText(response) }}></div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const HeritageQuiz = () => {
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [showScore, setShowScore] = useState(false);
+            const [score, setScore] = useState(0);
+            const [questions, setQuestions] = useState([
+                {
+                    question: "On Kalpataru Diwas (Jan 1, 1886), who blessed the devotees at Cossipore?",
+                    options: ["Swami Vivekananda", "Sri Ramakrishna", "Sarada Devi", "Rani Rashmoni"],
+                    answer: 1
+                },
+                {
+                    question: "Mahadev Desai served as the personal secretary to which great leader?",
+                    options: ["Jawaharlal Nehru", "Sardar Patel", "Mahatma Gandhi", "Subhas Chandra Bose"],
+                    answer: 2
+                },
+                {
+                    question: "Dr. R.A. Mashelkar is famous for fighting the patent on which Indian product?",
+                    options: ["Neem", "Basmati Rice", "Turmeric", "Tulsi"],
+                    answer: 2
+                }
+            ]);
+            const [isGenerating, setIsGenerating] = useState(false);
+
+            const handleAnswerOptionClick = (isCorrect) => {
+                if (isCorrect === questions[currentQuestion].answer) setScore(score + 1);
+                const nextQuestion = currentQuestion + 1;
+                if (nextQuestion < questions.length) setCurrentQuestion(nextQuestion);
+                else setShowScore(true);
+            };
+
+            const generateNewQuiz = async () => {
+                setIsGenerating(true);
+                try {
+                    const response = await callGemini(`Generate 3 multiple-choice questions about these profiles: Mahadev Desai, R.A. Mashelkar, Satyendra Nath Bose, Sudhanshu Mani, Vidya Balan, Nana Patekar. Return strictly a valid JSON array of objects with this structure: [{"question": "...", "options": ["A", "B", "C", "D"], "answer": 0}] (answer is index 0-3). No markdown.`, "", true);
+                    if (response) {
+                        const newQuestions = JSON.parse(response);
+                        if (Array.isArray(newQuestions) && newQuestions.length > 0) {
+                            setQuestions(newQuestions);
+                            setCurrentQuestion(0);
+                            setScore(0);
+                            setShowScore(false);
+                        }
+                    }
+                } catch (e) {
+                    console.error("Quiz Gen Error", e);
+                } finally {
+                    setIsGenerating(false);
+                }
+            };
+
+            return (
+                <div className="bg-white rounded-xl shadow-lg p-8 border-l-8 border-indigo-600 mb-16 hover-lift fade-in-up stagger-4">
+                    <div className="flex items-center justify-between mb-6">
+                        <div className="flex items-center gap-3">
+                            <div className="bg-indigo-100 p-2 rounded-lg text-indigo-700"><BrainIcon size={24} /></div>
+                            <h3 className="serif text-xl font-bold text-gray-900">The Heritage Quiz</h3>
+                        </div>
+                        <button 
+                            onClick={generateNewQuiz} 
+                            disabled={isGenerating}
+                            className="flex items-center gap-2 text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-full hover:bg-indigo-100 transition-colors disabled:opacity-50"
+                        >
+                            {isGenerating ? <span className="animate-pulse">Generating...</span> : <><SparklesIcon size={14} /> AI Generate New</>}
+                        </button>
+                    </div>
+
+                    {showScore ? (
+                        <div className="text-center py-8">
+                            <h4 className="serif text-2xl font-bold text-gray-800 mb-2">Quiz Completed!</h4>
+                            <p className="text-lg text-gray-600">You scored <span className="font-bold text-indigo-600">{score}</span> out of {questions.length}</p>
+                            <button onClick={() => { setShowScore(false); setCurrentQuestion(0); setScore(0); }} className="mt-6 px-6 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700 transition-colors">Retry Quiz</button>
+                        </div>
+                    ) : (
+                        <div className="flex flex-col md:flex-row gap-8">
+                            <div className="w-full md:w-1/2">
+                                <div className="mb-4 text-sm font-semibold text-indigo-600 uppercase tracking-widest">Question {currentQuestion + 1}/{questions.length}</div>
+                                <h4 className="serif text-xl font-bold text-gray-800 mb-4 leading-relaxed">{questions[currentQuestion].question}</h4>
+                            </div>
+                            <div className="w-full md:w-1/2 flex flex-col gap-3">
+                                {questions[currentQuestion].options.map((option, index) => (
+                                    <button key={index} onClick={() => handleAnswerOptionClick(index)} className="text-left px-4 py-3 bg-gray-50 hover:bg-indigo-50 border border-gray-200 hover:border-indigo-300 rounded-lg transition-all duration-200 text-gray-700 font-medium">{option}</button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- Profile Card Component ---
+        const AttributeBar = ({ label, value, color }) => (
+            <div className="mb-3">
+                <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">
+                    <span>{label}</span>
+                    <span>{value}%</span>
+                </div>
+                <div className="h-2 w-full bg-gray-200 rounded-full overflow-hidden">
+                    <div className={`h-full ${color} rounded-full animate-bar`} style={{ width: `${value}%` }}></div>
+                </div>
+            </div>
+        );
+
+        const StarRating = ({ rating }) => {
+            const stars = [];
+            for (let i = 1; i <= 5; i++) {
+                if (i <= Math.floor(rating)) {
+                    stars.push(<Star key={i} size={16} className="text-yellow-400 fill-current" />);
+                } else if (i === Math.ceil(rating) && !Number.isInteger(rating)) {
+                     stars.push(<Star key={i} size={16} className="text-yellow-400 fill-current opacity-50" />);
+                } else {
+                    stars.push(<Star key={i} size={16} className="text-gray-300" />);
+                }
+            }
+            return <div className="flex gap-1 items-center">{stars} <span className="ml-2 text-sm font-bold text-gray-700">{rating}/5</span></div>;
+        };
+
+        const ProfileCard = ({ profile }) => {
+            const [copied, setCopied] = useState(false);
+            const [insight, setInsight] = useState(null);
+            const [loadingInsight, setLoadingInsight] = useState(false);
+
+            const handleCopy = () => {
+                const tempDiv = document.createElement("div");
+                tempDiv.innerHTML = profile.content;
+                const cleanContent = tempDiv.textContent || tempDiv.innerText;
+                const text = `${profile.name} (${profile.dates})\n${profile.tagline}\n\n${cleanContent}`;
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                } catch (err) { console.error('Copy failed', err); }
+                document.body.removeChild(textArea);
+            };
+
+            const handleShare = async () => {
+                const shareData = {
+                    title: `The Heritage Log: ${profile.name}`,
+                    text: `Read about ${profile.name} in today's Heritage Log.`,
+                    url: window.location.href
+                };
+                if (navigator.share) {
+                    try { await navigator.share(shareData); } catch (err) { console.log("Share skipped"); }
+                } else { handleCopy(); }
+            };
+
+            const getInsight = async () => {
+                if (insight) return;
+                setLoadingInsight(true);
+                const res = await callGemini(`Tell me one fascinating, lesser-known fact about ${profile.name} (${profile.tagline}) in 2 sentences.`, "You are a historian.");
+                setInsight(res);
+                setLoadingInsight(false);
+            };
+
+            return (
+                <div className="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 hover:shadow-xl transition-shadow duration-300 flex flex-col md:flex-row hover-lift">
+                    <div className="w-full md:w-1/3 bg-slate-50 p-6 border-r border-gray-100 flex flex-col justify-between">
+                        <div>
+                            <div className="mb-6 relative">
+                                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden shadow-md bg-gray-200 group">
+                                    <img 
+                                        src={profile.image} 
+                                        alt={profile.name}
+                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                        style={{ objectPosition: profile.imagePosition || 'center' }}
+                                        onError={(e) => {
+                                            e.target.onerror = null; 
+                                            e.target.src = `https://placehold.co/400x300/e2e8f0/64748b?text=${encodeURIComponent(profile.name)}`;
+                                        }}
+                                    />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                                </div>
+                            </div>
+                            <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-3 ${profile.type.includes("Birth") ? 'bg-blue-100 text-blue-800' : 'bg-gray-200 text-gray-700'}`}>
+                                {profile.type}
+                            </span>
+                            <h2 className="serif text-2xl font-bold text-gray-900 mb-1">{profile.name}</h2>
+                            <p className="text-sm text-gray-500 italic mb-4">{profile.dates}</p>
+                            <div className="space-y-2 mb-6 text-sm text-gray-700">
+                                <div className="flex items-center gap-2"><User size={14} className="text-indigo-600" /><span>{profile.community}</span></div>
+                                <div className="flex items-center gap-2"><Award size={14} className="text-indigo-600" /><span>{profile.role}</span></div>
+                            </div>
+                            <div className="mb-6">
+                                <p className="text-xs font-bold uppercase text-gray-400 mb-2">Brahminical Rating</p>
+                                <StarRating rating={profile.rating} />
+                            </div>
+                            <div>
+                                <p className="text-xs font-bold uppercase text-gray-400 mb-3">Attributes</p>
+                                {profile.attributes.map((attr, idx) => (
+                                    <AttributeBar key={idx} label={attr.label} value={attr.value} color={attr.color} />
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="w-full md:w-2/3 p-8 flex flex-col relative">
+                        <div className="flex-grow">
+                            <h3 className="serif text-xl font-bold text-gray-800 mb-2">{profile.tagline}</h3>
+                            <div className="flex items-center gap-2 text-sm text-gray-500 mb-4 border-b pb-4">
+                                <span className="font-semibold">Born:</span> {profile.location}
+                            </div>
+                            <div className="prose prose-slate text-gray-600 leading-relaxed mb-6 whitespace-pre-line" dangerouslySetInnerHTML={{ __html: formatText(profile.content) }} />
+                            
+                            {/* AI Insight Section */}
+                            <div className="mt-4 mb-6">
+                                {!insight && !loadingInsight && (
+                                    <button 
+                                        onClick={getInsight}
+                                        className="text-xs font-bold text-indigo-600 flex items-center gap-1 hover:underline"
+                                    >
+                                        <SparklesIcon size={12} /> AI Insight: Learn a secret fact
+                                    </button>
+                                )}
+                                {loadingInsight && <span className="text-xs text-gray-400 animate-pulse">Consulting archives...</span>}
+                                {insight && (
+                                    <div className="bg-indigo-50 border-l-4 border-indigo-300 p-3 rounded-r text-sm text-indigo-900 italic animate-fade-in">
+                                        <div className="flex gap-2 items-start">
+                                            <SparklesIcon size={14} className="mt-1 flex-shrink-0" />
+                                            <p>{insight}</p>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                        <div className="mt-8 pt-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div className="flex flex-wrap gap-3">
+                                {profile.links && profile.links.map((link, idx) => (
+                                    <a key={idx} href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors bg-indigo-50 px-3 py-1.5 rounded-full hover:bg-indigo-100">
+                                        <span>{link.title}</span><ExternalLink size={12} />
+                                    </a>
+                                ))}
+                            </div>
+                            <div className="flex gap-2">
+                                <button onClick={handleShare} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex-shrink-0 bg-indigo-100 text-indigo-700 hover:bg-indigo-200">
+                                    <ShareIcon size={16} /> Share
+                                </button>
+                                <button onClick={handleCopy} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex-shrink-0 ${copied ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+                                    {copied ? <span className="flex items-center gap-1">Copied!</span> : <><Copy size={16} /> Copy Text</>}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Lexicon Component ---
+        const Lexicon = () => (
+            <div className="bg-[#f5f5f5] rounded-xl p-8 mb-16 border border-gray-200 hover-lift fade-in-up stagger-4">
+                <div className="flex items-center gap-3 mb-6">
+                    <div className="bg-gray-800 p-2 rounded-lg text-white"><BookOpen size={24} /></div>
+                    <h3 className="serif text-xl font-bold text-gray-900">Lexicon of Legacy</h3>
+                </div>
+                <div className="grid md:grid-cols-2 gap-6">
+                    <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-orange-500 hover-lift">
+                        <h4 className="font-bold text-gray-800 mb-1">Kalpataru</h4>
+                        <p className="text-sm text-gray-600 leading-relaxed">
+                            "The Wish-Fulfilling Tree." In Hindu mythology, a divine tree that grants wishes. Sri Ramakrishna is metaphorically referred to as the Kalpataru of the modern age.
+                        </p>
+                    </div>
+                    <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500 hover-lift">
+                        <h4 className="font-bold text-gray-800 mb-1">Anavil</h4>
+                        <p className="text-sm text-gray-600 leading-relaxed">
+                            A prominent Brahmin community from South Gujarat, known for their administrative skills and historical role as revenue collectors (Desais).
+                        </p>
+                    </div>
+                    <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-indigo-500 hover-lift">
+                        <h4 className="font-bold text-gray-800 mb-1">Pradosh Vrat</h4>
+                        <p className="text-sm text-gray-600 leading-relaxed">
+                            A bimonthly fast dedicated to Lord Shiva, observed during the twilight period (Pradosh) on the 13th lunar day (Trayodashi).
+                        </p>
+                    </div>
+                    <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-green-500 hover-lift">
+                        <h4 className="font-bold text-gray-800 mb-1">Sankalpa</h4>
+                        <p className="text-sm text-gray-600 leading-relaxed">
+                            A solemn vow or resolution made at the beginning of a ritual or undertaking. Year-end Sankalpas are common for seeking divine guidance.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const App = () => {
+            return (
+                <div className="min-h-screen bg-[#FDFBF7] text-gray-800 pb-20">
+                    <NewYearGreeting /> {/* Added Greeting Component */}
+                    <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
+                        <div className="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-orange-600 text-white p-2 rounded-lg"><BookOpen size={24} /></div>
+                                <div>
+                                    <a href="[https://heritagelog.blogspot.com/](https://heritagelog.blogspot.com/)" className="hover:text-orange-600 transition-colors">
+                                        <h1 className="serif text-xl font-bold text-gray-900 leading-none">The Heritage Log</h1>
+                                    </a>
+                                    <p className="text-xs text-gray-500 font-medium uppercase tracking-widest mt-1">January 1 Edition</p>
+                                </div>
+                            </div>
+                            <div className="hidden md:flex items-center gap-2 text-sm font-medium text-gray-500"><Calendar size={16} /><span>Today's Digest</span></div>
+                        </div>
+                    </header>
+                    <main className="max-w-4xl mx-auto px-4 py-10 space-y-12 animate-on-load">
+                        <div className="text-center max-w-2xl mx-auto mb-12 fade-in-up">
+                            <h2 className="serif text-3xl md:text-4xl font-bold text-gray-900 mb-4">Awakening & New Beginnings</h2>
+                            <p className="text-gray-600 text-lg">As we step into the New Year, we invoke the blessings of the Kalpataru and honor the intellect of modern sages.</p>
+                            <DailyBriefing />
+                        </div>
+                        
+                        {/* Quote of the Day */}
+                        <div className="bg-gradient-to-r from-orange-800 to-amber-900 rounded-xl shadow-lg p-8 text-white relative overflow-hidden mb-12 fade-in-up">
+                            <div className="absolute top-0 right-0 -mt-4 -mr-4 text-gray-600 opacity-20"><Quote size={150} /></div>
+                            <div className="relative z-10 max-w-2xl">
+                                <div className="flex items-center gap-2 mb-4 text-orange-300 uppercase tracking-widest text-xs font-bold"><Quote size={16} /><span>Quote of the Day</span></div>
+                                <blockquote className="serif text-2xl md:text-3xl font-bold leading-tight mb-6">"What more shall I say? May you all be spiritually awakened!"</blockquote>
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-gray-500"><img src="[https://upload.wikimedia.org/wikipedia/commons/c/c0/Ramakrishna_Paramhansa.jpg](https://upload.wikimedia.org/wikipedia/commons/c/c0/Ramakrishna_Paramhansa.jpg)" className="w-full h-full object-cover" /></div>
+                                    <div><div className="font-bold text-lg">Sri Ramakrishna</div><div className="text-gray-400 text-sm">Kalpataru Diwas (1886)</div></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <VedicWisdom />
+
+                        <Timeline />
+
+                        <FestivalCard />
+                        
+                        <RitualWatch />
+                        
+                        <SankalpaGenerator />
+
+                        <MuseumCase />
+
+                        <div className="space-y-10">{profiles.map(profile => (<ProfileCard key={profile.id} profile={profile} />))}</div>
+
+                        <HeritageAIChat />
+                        
+                        <HeritageQuiz />
+                        
+                        <Lexicon />
+
+                    </main>
+                    <footer className="bg-gray-900 text-white py-12 mt-12">
+                        <div className="max-w-5xl mx-auto px-4 text-center">
+                            <a href="[https://heritagelog.blogspot.com/](https://heritagelog.blogspot.com/)" className="hover:text-orange-400 transition-colors inline-block">
+                                <h3 className="serif text-2xl font-bold mb-4">The Heritage Log</h3>
+                            </a>
+                            <p className="text-gray-400 mb-8 max-w-lg mx-auto">Preserving the history, achievements, and legacy of the community. Data verified for January 1.</p>
+                            <div className="text-xs text-gray-600 uppercase tracking-widest">&copy; 2026 Heritage Archives</div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

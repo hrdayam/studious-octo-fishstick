@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Heritage Log - Home</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfbf7;
+        }
+        h1, h2, h3, h4, .serif {
+            font-family: 'Playfair Display', serif;
+        }
+        /* AI Specific Styles */
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        .ai-content b, .ai-content strong { color: #ea580c; font-weight: 600; }
+        .animate-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen text-gray-800">
+    
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-orange-600 text-white p-2 rounded-lg shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="serif text-xl font-bold text-gray-900 leading-none">The Heritage Log</h1>
+                    <p class="text-xs text-gray-500 font-medium uppercase tracking-widest mt-1">Digital Archives</p>
+                </div>
+            </div>
+            <a href="https://heritagelog.blogspot.com" target="_blank" rel="noopener noreferrer" class="hidden md:block text-sm font-medium text-orange-600 hover:text-orange-800 transition-colors">Visit Full Blog</a>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow p-6 py-12">
+        <div class="max-w-5xl mx-auto space-y-16">
+            
+            <!-- Hero Section -->
+            <div class="text-center space-y-6 max-w-3xl mx-auto">
+                <h2 class="serif text-4xl md:text-6xl font-bold text-gray-900 leading-tight">Preserving the Legacy</h2>
+                <p class="text-lg text-gray-600 leading-relaxed font-light">
+                    A digital sanctuary dedicated to the history, achievements, and enduring contributions of the Brahmin community.
+                </p>
+            </div>
+
+            <!-- Main Navigation Grid -->
+            <div class="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                
+                <!-- Today's Edition Card (Dynamic) -->
+                <a id="dynamic-daily-link" href="#" onclick="checkLink(event)" class="block group relative bg-white p-8 rounded-2xl shadow-md border border-gray-100 hover:border-orange-200 hover:shadow-xl transition-all duration-300 text-left">
+                    <div class="absolute top-4 right-4 bg-orange-600 text-white text-[9px] font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">Latest Issue</div>
+                    <div class="mb-5 text-orange-600 bg-orange-50 w-12 h-12 flex items-center justify-center rounded-full group-hover:scale-110 transition-transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    </div>
+                    <h3 class="serif text-2xl font-bold text-gray-900 mb-2 group-hover:text-orange-600 transition-colors">Today's Edition</h3>
+                    <p id="dynamic-date-text" class="text-xs text-gray-400 mb-4 font-bold uppercase tracking-widest">Loading Date...</p>
+                    <p class="text-gray-600 text-sm leading-relaxed mb-6">Access the digital logs and historical records for today's date across history.</p>
+                    <div class="flex items-center text-sm font-bold text-orange-600">
+                        Read Log <span class="ml-2 group-hover:translate-x-1 transition-transform">→</span>
+                    </div>
+                </a>
+
+                <!-- Full Archives Card -->
+                <a href="https://heritagelog.blogspot.com" target="_blank" rel="noopener noreferrer" class="block group bg-white p-8 rounded-2xl shadow-md border border-gray-100 hover:border-indigo-200 hover:shadow-xl transition-all duration-300 text-left">
+                    <div class="mb-5 text-indigo-600 bg-indigo-50 w-12 h-12 flex items-center justify-center rounded-full group-hover:scale-110 transition-transform">
+                       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                    </div>
+                    <h3 class="serif text-2xl font-bold text-gray-900 mb-2 group-hover:text-indigo-600 transition-colors">Full Archives</h3>
+                    <p class="text-xs text-gray-400 mb-4 font-bold uppercase tracking-widest">Blogspot Library</p>
+                    <p class="text-gray-600 text-sm leading-relaxed mb-6">Visit our main blog to search past dates, read detailed articles, and explore the complete library.</p>
+                    <div class="flex items-center text-sm font-bold text-indigo-600">
+                        Visit Archives <span class="ml-2 group-hover:translate-x-1 transition-transform">→</span>
+                    </div>
+                </a>
+
+            </div>
+
+            <!-- SPECIAL SECTION: DIVINE COLLECTION -->
+            <div class="w-full max-w-4xl mx-auto mt-12">
+                <div class="flex items-center gap-4 mb-8">
+                    <div class="h-px flex-grow bg-orange-200"></div>
+                    <h3 class="serif text-2xl font-bold text-gray-900 px-4">Divine Collection</h3>
+                    <div class="h-px flex-grow bg-orange-200"></div>
+                </div>
+                
+                <a href="https://heritagelog.netlify.app/specialdec28" class="block group bg-white rounded-2xl shadow-lg overflow-hidden border border-gray-100 hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-1">
+                    <div class="flex flex-col md:flex-row">
+                        <div class="md:w-1/2 h-64 md:h-auto overflow-hidden relative">
+                            <img src="https://i.pinimg.com/originals/0f/62/45/0f62452523fbbbf6cfe40214baed0763.jpg" alt="Shri Hanuman Chalisa" class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-6 md:hidden">
+                                <h4 class="text-white serif text-2xl font-bold">Shri Hanuman Chalisa</h4>
+                            </div>
+                        </div>
+                        <div class="md:w-1/2 p-8 flex flex-col justify-center">
+                            <div class="flex items-center gap-2 text-orange-600 mb-4">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                                <span class="text-[10px] font-black uppercase tracking-[0.2em]">Featured Exhibit</span>
+                            </div>
+                            <h4 class="serif text-3xl font-bold text-gray-900 mb-4 hidden md:block group-hover:text-orange-600 transition-colors">Shri Hanuman Chalisa</h4>
+                            <p class="text-gray-600 text-sm leading-relaxed mb-6 italic font-light">
+                                "Explore the digital archive of Goswami Tulsidas's greatest legacy. Featuring interactive verses, AI-powered spiritual insights, and a guided Japa counter."
+                            </p>
+                            <div class="mt-auto flex items-center text-sm font-bold text-gray-900 group-hover:text-orange-600 transition-colors">
+                                ENTER COLLECTION <span class="ml-2 group-hover:translate-x-2 transition-transform">→</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <!-- React Root for Heritage AI -->
+            <div id="heritage-ai-root" class="w-full max-w-4xl mx-auto mt-16"></div>
+
+            <!-- Archive Search Section -->
+            <div class="mt-16 pt-12 border-t border-gray-200 w-full max-w-4xl mx-auto text-center">
+                <h4 class="serif text-3xl font-bold text-gray-900 mb-8">Travel Back in Time</h4>
+                
+                <div class="bg-gray-100 p-8 rounded-2xl border border-gray-200 flex flex-col md:flex-row gap-4 items-center justify-center">
+                    <div class="w-full md:w-auto">
+                        <select id="archive-month" class="w-full md:w-48 p-4 bg-white border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none font-semibold">
+                            <option value="jan">January</option>
+                            <option value="feb">February</option>
+                            <option value="mar">March</option>
+                            <option value="apr">April</option>
+                            <option value="may">May</option>
+                            <option value="jun">June</option>
+                            <option value="jul">July</option>
+                            <option value="aug">August</option>
+                            <option value="sep">September</option>
+                            <option value="oct">October</option>
+                            <option value="nov">November</option>
+                            <option value="dec" selected>December</option>
+                        </select>
+                    </div>
+
+                    <div class="w-full md:w-auto">
+                        <select id="archive-day" class="w-full md:w-28 p-4 bg-white border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none font-semibold">
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+
+                    <button onclick="goToArchive()" class="w-full md:w-auto px-10 py-4 bg-gray-900 text-white rounded-xl font-bold hover:bg-black transition-all shadow-lg flex items-center justify-center gap-2 uppercase text-xs tracking-widest">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        Find Log
+                    </button>
+                </div>
+
+                <div class="mt-8">
+                    <p class="text-[10px] text-gray-400 mb-4 font-black uppercase tracking-[0.2em]">Quick Access to Recent Logs</p>
+                    <div class="flex flex-wrap justify-center gap-3 text-xs">
+                        <a href="https://heritagelog.netlify.app/thldec31.html" class="px-5 py-2 bg-white border border-gray-200 rounded-full hover:border-orange-400 hover:text-orange-600 transition-all font-bold shadow-sm">Dec 31</a>
+                        <a href="https://heritagelog.netlify.app/thldec30.html" class="px-5 py-2 bg-white border border-gray-200 rounded-full hover:border-orange-400 hover:text-orange-600 transition-all font-bold shadow-sm">Dec 30</a>
+                        <a href="https://heritagelog.netlify.app/thldec29.html" class="px-5 py-2 bg-white border border-gray-200 rounded-full hover:border-orange-400 hover:text-orange-600 transition-all font-bold shadow-sm">Dec 29</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Divine Library Search Section (New) -->
+            <div class="mt-16 pt-12 border-t border-gray-200 w-full max-w-4xl mx-auto text-center">
+                <h4 class="serif text-3xl font-bold text-gray-900 mb-8">Divine Library</h4>
+                
+                <div class="bg-orange-50 p-8 rounded-2xl border border-orange-200 flex flex-col md:flex-row gap-4 items-center justify-center relative overflow-hidden">
+                    <!-- Decorative Background Icon -->
+                    <div class="absolute top-0 right-0 p-4 opacity-5 text-orange-900 pointer-events-none">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                    </div>
+
+                    <div class="w-full md:w-auto z-10">
+                        <select id="special-archive-select" class="w-full md:w-64 p-4 bg-white border border-orange-200 rounded-xl text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none font-semibold text-gray-700">
+                            <option value="" disabled selected>Select a Scripture/Special</option>
+                            <option value="specialdec28">Shri Hanuman Chalisa</option>
+                            <!-- Add new options here for future uploads -->
+                        </select>
+                    </div>
+
+                    <button onclick="goToSpecialArchive()" class="w-full md:w-auto px-10 py-4 bg-orange-600 text-white rounded-xl font-bold hover:bg-orange-700 transition-all shadow-lg flex items-center justify-center gap-2 uppercase text-xs tracking-widest z-10">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                        Open Scripture
+                    </button>
+                </div>
+                <p class="text-xs text-gray-400 mt-4 italic">Select a text from the dropdown to view its dedicated digital archive.</p>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12 mt-20 border-t border-gray-800">
+        <div class="max-w-5xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-8">
+            <div class="text-center md:text-left">
+                <h4 class="serif text-2xl font-bold mb-2">The Heritage Log</h4>
+                <p class="text-xs text-gray-500 uppercase tracking-widest">&copy; 2025 Heritage Archives • Established in Pride</p>
+            </div>
+            <div class="flex gap-8 text-sm text-gray-400 font-medium">
+                <a href="https://heritagelog.blogspot.com/p/about-us.html" target="_blank" rel="noopener noreferrer" class="hover:text-orange-400 transition-colors">About</a>
+                <a href="https://heritagelog.blogspot.com/p/contribute.html" target="_blank" rel="noopener noreferrer" class="hover:text-orange-400 transition-colors">Contribute</a>
+                <a href="https://heritagelog.blogspot.com/p/contact.html" target="_blank" rel="noopener noreferrer" class="hover:text-orange-400 transition-colors">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Vanilla JS Automation Script -->
+    <script>
+        // Define Base URL for Production Navigation
+        const BASE_URL = "https://heritagelog.netlify.app/";
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. Populate Day Dropdown ---
+            const daySelect = document.getElementById('archive-day');
+            for (let i = 1; i <= 31; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                if (i === new Date().getDate()) option.selected = true; 
+                daySelect.appendChild(option);
+            }
+
+            // --- 2. Setup Today's Link (using absolute URL) ---
+            const today = new Date();
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            const fileMonthNames = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+            const currentMonthIndex = today.getMonth();
+            const currentDay = today.getDate();
+
+            const displayDate = `${monthNames[currentMonthIndex]} ${currentDay}`;
+            document.getElementById('dynamic-date-text').textContent = displayDate;
+
+            const fileName = `thl${fileMonthNames[currentMonthIndex]}${currentDay}.html`;
+            // Set href to absolute URL to fix invalid URL error in blobs
+            document.getElementById('dynamic-daily-link').href = BASE_URL + fileName;
+        });
+
+        // --- 3. Archive Navigation Function ---
+        function goToArchive() {
+            const month = document.getElementById('archive-month').value;
+            const day = document.getElementById('archive-day').value;
+            const targetFile = `thl${month}${day}.html`;
+            // Redirect to absolute URL
+            window.location.href = BASE_URL + targetFile;
+        }
+
+        // --- 4. Special Archive Navigation Function ---
+        function goToSpecialArchive() {
+            const select = document.getElementById('special-archive-select');
+            const target = select.value;
+            if (target) {
+                // Redirect to absolute URL: heritagelog.netlify.app/specialdec28
+                window.location.href = BASE_URL + target;
+            } else {
+                alert("Please select a scripture from the list.");
+            }
+        }
+
+        function checkLink(e) {
+            // No operation needed as href is now absolute and valid
+        }
+    </script>
+
+    <!-- React Logic for AI Component -->
+    <script type="text/babel">
+        const { useState } = React;
+
+        // --- Gemini API Configuration ---
+        const apiKey = "AIzaSyCtf3Z3_Kgn1ajV6OUV6ZDDug0Qjg_FYyY"; 
+        const modelName = "gemini-2.5-flash-preview-09-2025";
+
+        const cleanAIOutput = (text) => {
+            if (!text) return "";
+            return text.replace(/```html/g, '').replace(/```/g, '').trim();
+        };
+
+        const callGemini = async (prompt, systemInstruction = "", isJson = false) => {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+            
+            let finalPrompt = prompt;
+            let finalSystemInstruction = systemInstruction || "You are a respectful Vedic scholar.";
+
+            if (!isJson) {
+                const formatInstruction = " IMPORTANT: Output PURE HTML string only. Do not use markdown blocks. Use <b> for highlights, <h3> for headings, <br> for breaks, and <ul><li> for lists. Do NOT use markdown symbols like ** or ### or ```html.";
+                finalPrompt += formatInstruction;
+                finalSystemInstruction += formatInstruction;
+            } else {
+                finalSystemInstruction += " Output strictly valid JSON only. Do not wrap in markdown code blocks.";
+            }
+            
+            const payload = {
+                contents: [{ parts: [{ text: finalPrompt }] }],
+                systemInstruction: { parts: [{ text: finalSystemInstruction }] },
+                generationConfig: isJson ? { responseMimeType: "application/json" } : undefined
+            };
+
+            const retryFetch = async (retries = 3, delay = 2000) => {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 429) {
+                        throw new Error("Rate limit exceeded");
+                    }
+
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(errData.error?.message || `API Error: ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    
+                    if (!rawText) return "Maaf kijiye, koi uttar nahi mila.";
+                    return cleanAIOutput(rawText);
+
+                } catch (error) {
+                    if (retries > 0) {
+                        const waitTime = error.message.includes("Rate limit") ? delay * 2 : delay;
+                        console.warn(`Retrying AI call... (${retries} left). Waiting ${waitTime}ms`);
+                        await new Promise(res => setTimeout(res, waitTime));
+                        return retryFetch(retries - 1, delay * 1.5);
+                    } else {
+                        console.error("Gemini Error:", error);
+                        return "High traffic on Heritage AI. Please wait a moment and try again.";
+                    }
+                }
+            };
+            
+            return await retryFetch();
+        };
+
+        // --- Icons ---
+        const IconWrapper = ({ children, size = 24, className = "" }) => (
+            <svg xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>
+        );
+        const Sparkles = (p) => <IconWrapper {...p}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M3 5h4"/><path d="M21 17v4"/><path d="M19 19h4"/></IconWrapper>;
+        const BrainIcon = (p) => <IconWrapper {...p}><path d="M12 2a10 10 0 0 1 10 10 10 10 0 0 1-10 10 10 10 0 0 1-10-10 10 10 0 0 1 10-10z"></path><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></IconWrapper>;
+        const SendIcon = (p) => <IconWrapper {...p}><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></IconWrapper>;
+
+        // --- Helper Components ---
+        const FormatAIResponse = ({ text }) => {
+            if (!text) return null;
+            const safeHTML = window.DOMPurify ? window.DOMPurify.sanitize(text) : text;
+            return (
+                <div 
+                    className="ai-content space-y-3 text-gray-700 leading-relaxed text-sm font-light tracking-wide"
+                    dangerouslySetInnerHTML={{ __html: safeHTML }}
+                />
+            );
+        };
+
+        const LanguageSelector = ({ onSelect, disabled }) => (
+            <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-indigo-100 animate-in fade-in">
+                <span className="text-xs font-bold text-gray-400 uppercase tracking-widest self-center mr-2">Translate:</span>
+                {['Original', 'English', 'Hindi'].map(lang => (
+                    <button 
+                        key={lang}
+                        onClick={() => onSelect(lang)}
+                        disabled={disabled}
+                        className={`px-3 py-1 rounded-full text-[10px] font-bold border transition-colors uppercase ${disabled ? 'opacity-50 cursor-not-allowed bg-gray-100' : 'border-indigo-200 text-indigo-600 hover:bg-indigo-50 bg-white'}`}
+                    >
+                        {lang}
+                    </button>
+                ))}
+            </div>
+        );
+
+        // --- Main AI Component ---
+        const HeritageAIChat = () => {
+            const [query, setQuery] = useState("");
+            const [aiResponse, setAiResponse] = useState("");
+            const [originalAiResponse, setOriginalAiResponse] = useState(""); 
+            const [asking, setAsking] = useState(false);
+
+            const handleAsk = async (e) => {
+                e.preventDefault();
+                if(!query) return;
+                setAsking(true);
+                try {
+                    const res = await callGemini(query, "You are a knowledgeable assistant for The Heritage Log. Answer questions about Brahmin history, Indian culture, rituals, and the personalities featured in the archives. Keep answers concise and informative.");
+                    setAiResponse(res);
+                    setOriginalAiResponse(res);
+                } catch(e) { setAiResponse("Connection Error. Please try again."); }
+                finally { setAsking(false); }
+            };
+
+            const translateChat = async (lang) => {
+                 if (lang === 'Original') {
+                     setAiResponse(originalAiResponse);
+                     return;
+                 }
+                 setAsking(true);
+                 try {
+                     const res = await callGemini(`Translate this response to ${lang} but keep HTML tags: ${originalAiResponse}`, "Translator");
+                     setAiResponse(res);
+                 } catch(e) {} finally { setAsking(false); }
+            }
+
+            return (
+                <div className="bg-white rounded-2xl p-10 border border-gray-200 shadow-lg relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-10 opacity-10"><BrainIcon size={120} className="text-indigo-500" /></div>
+                    <div className="relative z-10">
+                        <h3 className="serif text-3xl text-gray-900 mb-6 flex items-center gap-3"><Sparkles className="text-indigo-500" /> Ask Heritage AI</h3>
+                        <p className="text-gray-600 mb-6 text-sm">Have a question about today's history or a specific ritual? Ask the archives.</p>
+                        <form onSubmit={handleAsk} className="relative mb-8">
+                            <input 
+                                type="text" 
+                                value={query} 
+                                onChange={(e)=>setQuery(e.target.value)} 
+                                placeholder="e.g., Tell me about K.M. Munshi or the significance of Ekadashi..." 
+                                className="w-full bg-gray-50 border border-gray-200 rounded-lg py-4 px-6 text-gray-800 placeholder-gray-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all shadow-inner" 
+                            />
+                            <button type="submit" disabled={asking} className="absolute right-2 top-2 bottom-2 bg-indigo-600 hover:bg-indigo-700 text-white px-6 rounded-md font-bold uppercase text-[10px] tracking-widest transition-colors flex items-center justify-center">
+                                {asking ? <div className="flex gap-1"><div className="w-1.5 h-1.5 bg-white rounded-full typing-dot"></div><div className="w-1.5 h-1.5 bg-white rounded-full typing-dot"></div></div> : "Consult"}
+                            </button>
+                        </form>
+                        {aiResponse && (
+                            <div className="p-8 bg-indigo-50 border border-indigo-100 rounded-xl animate-in fade-in">
+                                <FormatAIResponse text={aiResponse} />
+                                <LanguageSelector onSelect={translateChat} disabled={asking} />
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('heritage-ai-root'));
+        root.render(<HeritageAIChat />);
+    </script>
+
+</body>
+</html>

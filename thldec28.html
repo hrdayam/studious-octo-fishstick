@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Heritage Log - December 28</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfbf7;
+        }
+        h1, h2, h3, .serif {
+            font-family: 'Playfair Display', serif;
+        }
+        .animate-bar {
+            animation: fillBar 1.5s ease-out forwards;
+        }
+        @keyframes fillBar {
+            from { width: 0%; }
+        }
+        strong {
+            color: #1a202c;
+            font-weight: 700;
+        }
+        .spin-slow {
+            animation: spin 8s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        /* Book Spine Effect */
+        .book-spine {
+            box-shadow: inset 4px 0 10px rgba(0,0,0,0.1), 5px 5px 15px rgba(0,0,0,0.15);
+            transition: transform 0.3s ease;
+        }
+        .book-spine:hover {
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Internal Icons ---
+        const IconWrapper = ({ children, size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>
+        );
+        const Star = (props) => (<IconWrapper {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></IconWrapper>);
+        const Copy = (props) => (<IconWrapper {...props}><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></IconWrapper>);
+        const ShareIcon = (props) => (<IconWrapper {...props}><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></IconWrapper>);
+        const Calendar = (props) => (<IconWrapper {...props}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></IconWrapper>);
+        const BookOpen = (props) => (<IconWrapper {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></IconWrapper>);
+        const Award = (props) => (<IconWrapper {...props}><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></IconWrapper>);
+        const User = (props) => (<IconWrapper {...props}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></IconWrapper>);
+        const ExternalLink = (props) => (<IconWrapper {...props}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></IconWrapper>);
+        const Quote = (props) => (<IconWrapper {...props}><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path></IconWrapper>);
+        const MusicIcon = (props) => (<IconWrapper {...props}><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></IconWrapper>);
+        const ClockIcon = (props) => (<IconWrapper {...props}><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></IconWrapper>);
+        const ScrollIcon = (props) => (<IconWrapper {...props}><path d="M19 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 0l-2-2m2 2l-2 2m-14 0l2-2m-2 2l2 2"></path></IconWrapper>);
+        const BrainIcon = (props) => (<IconWrapper {...props}><path d="M12 2a10 10 0 0 1 10 10 10 10 0 0 1-10 10 10 10 0 0 1-10-10 10 10 0 0 1 10-10z"></path><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></IconWrapper>);
+        const BookIcon = (props) => (<IconWrapper {...props}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></IconWrapper>);
+
+
+        // Data Store for December 28
+        const profiles = [
+            {
+                id: 1,
+                name: "Arun Jaitley",
+                fullName: "Arun Jaitley",
+                type: "Birth Anniversary",
+                dates: "Dec 28, 1952 - Aug 24, 2019",
+                tagline: "The Modern Chanakya of Indian Politics",
+                community: "Punjabi / Saraswat Brahmin",
+                location: "New Delhi",
+                role: "Former Finance & Defence Minister",
+                rating: 5.0,
+                image: "https://resize.indiatvnews.com/en/resize/newbucket/1200_-/2019/08/arun-jaitley-2-1566635002.jpg",
+                imagePosition: "top",
+                links: [
+                    { title: "Wikipedia Profile", url: "https://en.wikipedia.org/wiki/Arun_Jaitley" }
+                ],
+                attributes: [
+                    { label: "Strategy (Niti)", value: 100, color: "bg-blue-600" },
+                    { label: "Oratory", value: 95, color: "bg-purple-500" },
+                    { label: "Legal Acumen", value: 100, color: "bg-gray-600" }
+                ],
+                content: `Arun Jaitley was a towering intellectual force in Indian politics and a distinguished legal luminary. Born into a Punjabi Brahmin family (father Maharaj Kishen Jaitley was a lawyer), he was the chief strategist behind many of the BJP's electoral victories.
+
+As Finance Minister, he oversaw the implementation of the <strong>GST (Goods and Services Tax)</strong>, one of the biggest tax reforms in India's history. He was known for his articulate defense of policies and his ability to build consensus across party lines.
+
+<strong>Key Achievements:</strong>
+• <strong>Economic Reform:</strong> Architect of the Insolvency and Bankruptcy Code (IBC) and the GST framework.
+• <strong>The Lawyer:</strong> A Senior Advocate at the Supreme Court, he handled high-profile cases before dedicating himself fully to public service.
+• <strong>Emergency Activism:</strong> A student leader during the 1975 Emergency, he spent 19 months in jail fighting for civil liberties.`
+            },
+            {
+                id: 2,
+                name: "Womesh Chandra Bonnerjee",
+                fullName: "Womesh Chandra Bonnerjee",
+                type: "Historic Event (1885)",
+                dates: "Dec 29, 1844 - Jul 21, 1906",
+                tagline: "First President of the INC",
+                community: "Bengali Brahmin",
+                location: "Calcutta / Bombay Session",
+                role: "Barrister & Founding Father",
+                rating: 4.9,
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/WCBonnerjee.jpg/500px-WCBonnerjee.jpg",
+                imagePosition: "top",
+                links: [
+                    { title: "Congress History", url: "https://www.inc.in/en/leadership/past-party-presidents/womesh-chunder-bonnerjee" }
+                ],
+                attributes: [
+                    { label: "Leadership", value: 100, color: "bg-orange-500" },
+                    { label: "Legal Prowess", value: 95, color: "bg-gray-600" },
+                    { label: "Vision", value: 90, color: "bg-blue-500" }
+                ],
+                content: `On this day in 1885, the Indian National Congress was founded, and <strong>Womesh Chandra Bonnerjee</strong> had the distinct honor of being elected as its <strong>First President</strong>.
+
+Born into a Rarhi Brahmin family in Bengal, he was the first Indian to stand as a candidate for the British House of Commons. He represented the intellectual aristocracy of Bengal that sought to use constitutional means to gain rights for Indians under British rule.
+
+<strong>Key Achievements:</strong>
+• <strong>The 1885 Session:</strong> Presided over the first session in Bombay attended by 72 delegates, setting the foundation for India's freedom struggle.
+• <strong>Legal Legend:</strong> He was the most sought-after barrister in the Calcutta High Court and famously defended Surendranath Banerjee in contempt cases.
+• <strong>Standing Standing Counsel:</strong> The first Indian to act as the Standing Counsel to the Government of India.`
+            },
+            {
+                id: 3,
+                name: "Sunil Gavaskar",
+                fullName: "Sunil Manohar Gavaskar",
+                type: "Historic Milestone (1983)",
+                dates: "Dec 28, 1983 (Event Date)",
+                tagline: "The Little Master",
+                community: "Saraswat Brahmin",
+                location: "Chennai (Madras Test)",
+                role: "Cricketing Legend",
+                rating: 5.0,
+                image: "https://img1.hscicdn.com/image/upload/f_auto/lsci/db/PICTURES/CMS/105700/105725.3.jpg",
+                imagePosition: "top",
+                links: [ { title: "Wikipedia", url: "https://en.wikipedia.org/wiki/Sunil_Gavaskar" } ],
+                attributes: [
+                    { label: "Technique", value: 100, color: "bg-blue-600" },
+                    { label: "Concentration", value: 100, color: "bg-indigo-500" },
+                    { label: "Courage", value: 95, color: "bg-red-500" }
+                ],
+                content: `On December 28, 1983, Sunil Gavaskar created history at the Chepauk Stadium in Madras by scoring his 30th Test Century, surpassing the legendary Don Bradman's record of 29 centuries which had stood for 35 years.
+
+Born into a Saraswat Brahmin family, Gavaskar's feat was not just a personal milestone but a moment of immense pride for Indian cricket, proving that an Indian could stand at the summit of the sport.
+
+<strong>Key Achievements:</strong>
+• <strong>World Record:</strong> First batsman to reach 10,000 Test runs, setting a benchmark for future generations.
+• <strong>1983 World Cup:</strong> A key member of the legendary squad that won India's first World Cup.
+• <strong>Captaincy:</strong> Known for his astute leadership, he captained India in 47 Tests and 37 ODIs.`
+            },
+            {
+                id: 4,
+                name: "Sumitranandan Pant",
+                fullName: "Sumitranandan Pant",
+                type: "Death Anniversary",
+                dates: "May 20, 1900 – Dec 28, 1977",
+                tagline: "The Nature Poet (Prakriti Ke Sukumar Kavi)",
+                community: "Kumaoni Brahmin",
+                location: "Kausani, Uttarakhand / Allahabad",
+                role: "Hindi Poet & Jnanpith Awardee",
+                rating: 4.9,
+                image: "https://th.bing.com/th/id/OIP.yoEyyuXj-7X633Bw3OS8OgHaEN?o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3",
+                links: [ { title: "Wikipedia", url: "https://en.wikipedia.org/wiki/Sumitranandan_Pant" } ],
+                attributes: [
+                    { label: "Literature", value: 100, color: "bg-pink-600" },
+                    { label: "Nature Imagery", value: 100, color: "bg-green-500" },
+                    { label: "Philosophy", value: 90, color: "bg-purple-500" }
+                ],
+                content: `Sumitranandan Pant was one of the major pillars of the Chhayavaad (Romantic) era in Hindi literature. A Kumaoni Brahmin, he brought the softness of the Himalayas into Hindi poetry.
+
+He passed away on this day in 1977. He was the first Hindi poet to receive the Jnanpith Award (1968) and was also honored with the Padma Vibhushan. His works like 'Chidambara' and 'Pallav' remain cornerstones of Indian literature.
+
+<strong>Key Achievements:</strong>
+• <strong>Jnanpith Award:</strong> Received India's highest literary honor for his collection 'Chidambara'.
+• <strong>Progressive Movement:</strong> Initially a romanticist, he later became influenced by Marxism and founded the 'Rupabh' magazine.
+• <strong>Institutional Builder:</strong> Played a key role in the establishment of IIT Kanpur, designing its famous "Kulgeet" (Anthem).`
+            },
+            {
+                id: 5,
+                name: "Pt. Hira Lal Shastri",
+                fullName: "Hira Lal Shastri",
+                type: "Death Anniversary",
+                dates: "Nov 24, 1899 – Dec 28, 1974",
+                tagline: "First Chief Minister of Rajasthan",
+                community: "Brahmin",
+                location: "Jobner, Jaipur",
+                role: "Freedom Fighter & Politician",
+                rating: 4.7,
+                image: "https://static.theprint.in/wp-content/uploads/2018/09/images.v1-1-1024x576.jpg",
+                imagePosition: "top",
+                links: [ { title: "Wikipedia", url: "https://en.wikipedia.org/wiki/Heera_Lal_Shastri" } ],
+                attributes: [
+                    { label: "Administration", value: 95, color: "bg-orange-600" },
+                    { label: "Education", value: 90, color: "bg-yellow-500" },
+                    { label: "Integration", value: 100, color: "bg-blue-600" }
+                ],
+                content: `Pt. Hira Lal Shastri was a visionary leader who played a pivotal role in the integration of the princely states of Rajputana into the state of Rajasthan. He served as the first Chief Minister of the state.
+
+He founded 'Banasthali Vidyapith', a premier national institution for women's education, reflecting the Brahminical ideal of Vidya Daan (gift of knowledge).
+
+<strong>Key Achievements:</strong>
+• <strong>State Integration:</strong> Instrumental in merging the various princely states like Jaipur, Jodhpur, and Bikaner into a unified Rajasthan.
+• <strong>Banasthali Vidyapith:</strong> Established an all-girls education campus that started with just 5 students and is now a deemed university.
+• <strong>Jaipur Prajamandal:</strong> A founding member of the Jaipur Prajamandal, he led the movement for civil rights in the princely state.`
+    },
+    {
+        id: 6,
+        name: "Pt. Sunderlal Sharma",
+        fullName: "Pandit Sunderlal Sharma",
+        type: "Death Anniversary",
+        dates: "Dec 21, 1881 – Dec 28, 1940",
+        tagline: "The Gandhi of Chhattisgarh",
+        community: "Brahmin",
+        location: "Champaran, Chhattisgarh",
+        role: "Social Reformer & Freedom Fighter",
+        rating: 4.8,
+        image: "https://pssou.ac.in/images/sundar.jpeg",
+        links: [ { title: "Wikipedia", url: "https://en.wikipedia.org/wiki/Sunderlal_Sharma" } ],
+        attributes: [
+            { label: "Social Reform", value: 100, color: "bg-green-600" },
+            { label: "Anti-Untouchability", value: 100, color: "bg-indigo-500" },
+            { label: "Literature", value: 85, color: "bg-pink-500" }
+        ],
+        content: `Pandit Sunderlal Sharma was the awakening consciousness of Chhattisgarh. A pioneer in the freedom struggle and social reform, he is revered as the "Gandhi of Chhattisgarh".
+
+He launched the 'Janeu' movement for the downtrodden and opened the doors of the Rajim Lochannath temple to Dalits in 1925, long before it became a national movement. He authored 18 books, contributing significantly to Chhattisgarhi literature.
+
+<strong>Key Achievements:</strong>
+• <strong>Temple Entry Movement:</strong> Defied orthodox norms to lead Harijans into the Rajim Rajiv Lochan temple, a bold act of social defiance in 1925.
+• <strong>Kandel Nahar Satyagraha:</strong> Led the famous canal satyagraha in 1920, forcing the British to withdraw irrigation taxes.
+• <strong>Literary Legacy:</strong> Wrote 'Daan-Leela' and 'Chhattisgarh Dan-Leela', blending social messages with mythological narratives.`
+    },
+    {
+        id: 7,
+        name: "Mahantha Thakur",
+        fullName: "Mahantha Thakur",
+        type: "Political Milestone (2007)",
+        dates: "Born 1942",
+        tagline: "Voice of the Madhesh",
+        community: "Maithil Brahmin",
+        location: "Mahottari, Nepal",
+        role: "Politician & Leader",
+        rating: 4.5,
+        image: "https://th.bing.com/th/id/OIP.iequPe2ze__JI4Ej_Q_-7gHaE8?o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3",
+        imagePosition: "top",
+        links: [ { title: "Wikipedia", url: "https://en.wikipedia.org/wiki/Mahantha_Thakur" } ],
+        attributes: [
+            { label: "Leadership", value: 90, color: "bg-orange-500" },
+            { label: "Advocacy", value: 95, color: "bg-red-500" },
+            { label: "Resilience", value: 90, color: "bg-blue-600" }
+        ],
+        content: `A senior leader in Nepali politics, Mahantha Thakur is a Maithil Brahmin who has been a central figure in advocating for the rights of the Madheshi people in the Terai region.
+
+On this date in 2007, he founded the Tarai Madhesh Loktantrik Party (TMLP), marking a significant shift in Nepal's political landscape towards federalism and inclusion.
+
+<strong>Key Achievements:</strong>
+• <strong>TMLP Foundation:</strong> Broke away from the Nepali Congress to give a distinct political voice to the Madheshi population, reshaping Nepal's constitution-drafting process.
+• <strong>Veteran Democrat:</strong> Spent decades fighting for democracy against the Panchayat system, serving as Minister multiple times.
+• <strong>Cultural Bridge:</strong> As a Maithil Brahmin, he represents the deep cultural and linguistic ties between the Madhesh region and the broader Mithila culture.`
+    },
+    {
+        id: 8,
+        name: "G.T. Madkholkar",
+        fullName: "Gajanan Tryambak Madkholkar",
+        type: "Birth Anniversary",
+        dates: "Dec 28, 1900 - 1976",
+        tagline: "The Scholarly Novelist",
+        community: "Marathi Brahmin",
+        location: "Mumbai / Nagpur",
+        role: "Journalist & Writer",
+        rating: 4.6,
+        image: "https://tse3.mm.bing.net/th/id/OIP.pJ_PrwNHC6kwJCsIwPDYEQHaDu?rs=1&pid=ImgDetMain&o=7&rm=3",
+        links: [ { title: "Wikipedia", url: "https://en.wikipedia.org/wiki/Gajanan_Tryambak_Madkholkar" } ],
+        attributes: [
+            { label: "Journalism", value: 95, color: "bg-gray-700" },
+            { label: "Literature", value: 90, color: "bg-purple-600" },
+            { label: "Critique", value: 90, color: "bg-red-500" }
+        ],
+        content: `G.T. Madkholkar was a prominent Marathi novelist and a fiery journalist. He served as the editor of the 'Tarun Bharat' newspaper in Nagpur for several decades.
+
+His novels often dealt with political and social themes, reflecting the intellectual depth of the Marathi Brahmin literary tradition. He presided over the Marathi Sahitya Sammelan in 1946.
+
+<strong>Key Achievements:</strong>
+• <strong>Political Fiction:</strong> Pioneered the genre of political novels in Marathi with works like 'Muktatma' and 'Bhangalele Deul'.
+• <strong>Editor par Excellence:</strong> His editorials in 'Tarun Bharat' were known for their incisive analysis and fearless critique of the establishment.
+• <strong>Literary Leadership:</strong> Served as the President of the prestigious Akhil Bharatiya Marathi Sahitya Sammelan at Belgaum in 1946.`
+    },
+    {
+        id: 9,
+        name: "Sant Kavi Gyandil Das",
+        fullName: "Sant Gyandil Das",
+        type: "Commemoration",
+        dates: "1821 - 1883 (Approx)",
+        tagline: "The Saint Poet of the Hills",
+        community: "Nepali Brahmin",
+        location: "Ilam, Nepal",
+        role: "Saint & Reformer",
+        rating: 4.7,
+        image: "https://www.istampgallery.com/wp-content/uploads/2019/12/Saint-Gyan-Dil-Das.jpg",
+        links: [],
+        attributes: [
+            { label: "Bhakti", value: 100, color: "bg-yellow-500" },
+            { label: "Poetry", value: 90, color: "bg-pink-500" },
+            { label: "Reform", value: 85, color: "bg-green-500" }
+        ],
+        content: `Sant Gyandil Das was a profound Josmani saint-poet from Eastern Nepal. Born into a Brahmin family, he used folk poetry and bhajans to preach against caste discrimination and social evils, much like the Bhakti saints of India.
+
+His works, often in the 'Sawai' meter, are cherished for their spiritual depth and social message.
+
+<strong>Key Achievements:</strong>
+• <strong>Josmani Tradition:</strong> A leading figure of the Josmani sect, which challenged the rigid caste hierarchy and promoted spiritual equality.
+• <strong>Resistance Poet:</strong> Used his 'Udayalahari' poetry to subtly critique the oppressive Rana regime, leading to his arrest and imprisonment.
+• <strong>Social Harmony:</strong> Preached that true spirituality lies in character and devotion, not in ritualistic caste observance.`
+    }
+        ];
+
+        // --- NEW COMPONENT: Vedic Wisdom (Daily Shloka) ---
+        const VedicWisdom = () => (
+            <div className="bg-[#fff8e1] rounded-xl p-8 border-2 border-amber-200 shadow-sm mb-16 relative overflow-hidden text-center">
+                <div className="absolute top-0 left-0 w-full h-2 bg-amber-500"></div>
+                <div className="mb-4 text-amber-700 flex justify-center">
+                    <ScrollIcon size={40} />
+                </div>
+                <h3 className="serif text-xl font-bold text-gray-900 mb-2">Vedic Wisdom</h3>
+                <p className="text-xs font-bold text-amber-600 uppercase tracking-widest mb-6">Subhashita for the Day</p>
+                
+                <div className="serif text-2xl md:text-3xl text-gray-800 font-bold mb-4 leading-relaxed">
+                    "न चौरहार्यं न च राजहार्यं <br/> न भ्रातृभाज्यं न च भारकारि।"
+                </div>
+                <p className="text-sm font-semibold text-gray-600 mb-4 italic">
+                    "Na chorharyam na cha rajharyam, na bhratrubhajyam na cha bharakari."
+                </p>
+                <div className="w-16 h-0.5 bg-amber-300 mx-auto mb-4"></div>
+                <p className="text-gray-700 max-w-lg mx-auto">
+                    <strong>Meaning:</strong> Knowledge cannot be stolen by thieves, nor can it be taken away by kings. It cannot be divided among brothers and it does not become a burden.
+                    <br/><br/>
+                    <em>(Selected for today's scholars: Jaitley, Bonnerjee & Shastri)</em>
+                </p>
+            </div>
+        );
+
+        // --- NEW COMPONENT: Timeline ---
+        const Timeline = () => (
+            <div className="mb-16 pl-4 md:pl-0">
+                <div className="flex items-center gap-3 mb-8">
+                    <div className="bg-gray-200 p-2 rounded-lg text-gray-700"><ClockIcon size={24} /></div>
+                    <h3 className="serif text-xl font-bold text-gray-900">Chronology of December 28</h3>
+                </div>
+                
+                <div className="relative border-l-2 border-gray-200 ml-3 md:ml-6 space-y-8 pb-4">
+                    <div className="relative pl-8">
+                        <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-900 border-4 border-white shadow-sm"></div>
+                        <span className="text-sm font-bold text-orange-600 bg-orange-50 px-2 py-1 rounded inline-block mb-1">1885</span>
+                        <h4 className="font-bold text-gray-800 text-lg">INC Founded</h4>
+                        <p className="text-sm text-gray-500">W.C. Bonnerjee elected First President with 54 Brahmin delegates.</p>
+                    </div>
+                    <div className="relative pl-8">
+                        <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-400 border-4 border-white shadow-sm"></div>
+                        <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded inline-block mb-1">1940</span>
+                        <h4 className="font-bold text-gray-800 text-lg">Pt. Sunderlal Sharma Dies</h4>
+                        <p className="text-sm text-gray-500">The Gandhi of Chhattisgarh passes away.</p>
+                    </div>
+                    <div className="relative pl-8">
+                        <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-400 border-4 border-white shadow-sm"></div>
+                        <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded inline-block mb-1">1952</span>
+                        <h4 className="font-bold text-gray-800 text-lg">Arun Jaitley Born</h4>
+                        <p className="text-sm text-gray-500">Future Finance Minister born in New Delhi.</p>
+                    </div>
+                    <div className="relative pl-8">
+                        <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-400 border-4 border-white shadow-sm"></div>
+                        <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded inline-block mb-1">1977</span>
+                        <h4 className="font-bold text-gray-800 text-lg">Sumitranandan Pant Dies</h4>
+                        <p className="text-sm text-gray-500">The legendary Hindi poet breathes his last.</p>
+                    </div>
+                    <div className="relative pl-8">
+                        <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-gray-400 border-4 border-white shadow-sm"></div>
+                        <span className="text-sm font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded inline-block mb-1">1983</span>
+                        <h4 className="font-bold text-gray-800 text-lg">Gavaskar's Record</h4>
+                        <p className="text-sm text-gray-500">Sunil Gavaskar scores his 30th Century, beating Bradman.</p>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- NEW COMPONENT: Heritage Quiz ---
+        const HeritageQuiz = () => {
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [showScore, setShowScore] = useState(false);
+            const [score, setScore] = useState(0);
+
+            const questions = [
+                {
+                    question: "Who was the first President of the Indian National Congress founded in 1885?",
+                    options: ["A.O. Hume", "W.C. Bonnerjee", "Dadabhai Naoroji", "B.G. Tilak"],
+                    answer: 1
+                },
+                {
+                    question: "Which leader famously disguised himself as a Sikh during the 1975 Emergency?",
+                    options: ["Arun Jaitley", "George Fernandes", "Subramanian Swamy", "L.K. Advani"],
+                    answer: 2
+                },
+                {
+                    question: "Sunil Gavaskar broke the record of which legend on this day in 1983?",
+                    options: ["Sir Vivian Richards", "Don Bradman", "Garfield Sobers", "Len Hutton"],
+                    answer: 1
+                }
+            ];
+
+            const handleAnswerOptionClick = (isCorrect) => {
+                if (isCorrect === questions[currentQuestion].answer) {
+                    setScore(score + 1);
+                }
+
+                const nextQuestion = currentQuestion + 1;
+                if (nextQuestion < questions.length) {
+                    setCurrentQuestion(nextQuestion);
+                } else {
+                    setShowScore(true);
+                }
+            };
+
+            return (
+                <div className="bg-white rounded-xl shadow-lg p-8 border-l-8 border-purple-600 mb-16">
+                    <div className="flex items-center gap-3 mb-6">
+                        <div className="bg-purple-100 p-2 rounded-lg text-purple-700">
+                            <BrainIcon size={24} />
+                        </div>
+                        <h3 className="serif text-xl font-bold text-gray-900">The Heritage Quiz</h3>
+                    </div>
+
+                    {showScore ? (
+                        <div className="text-center py-8">
+                            <h4 className="serif text-2xl font-bold text-gray-800 mb-2">Quiz Completed!</h4>
+                            <p className="text-lg text-gray-600">
+                                You scored <span className="font-bold text-purple-600">{score}</span> out of {questions.length}
+                            </p>
+                            <button 
+                                onClick={() => {
+                                    setShowScore(false);
+                                    setCurrentQuestion(0);
+                                    setScore(0);
+                                }}
+                                className="mt-6 px-6 py-2 bg-purple-600 text-white rounded-full hover:bg-purple-700 transition-colors"
+                            >
+                                Retry Quiz
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="flex flex-col md:flex-row gap-8">
+                            <div className="w-full md:w-1/2">
+                                <div className="mb-4 text-sm font-semibold text-purple-600 uppercase tracking-widest">
+                                    Question {currentQuestion + 1}/{questions.length}
+                                </div>
+                                <h4 className="serif text-xl font-bold text-gray-800 mb-4 leading-relaxed">
+                                    {questions[currentQuestion].question}
+                                </h4>
+                            </div>
+                            <div className="w-full md:w-1/2 flex flex-col gap-3">
+                                {questions[currentQuestion].options.map((option, index) => (
+                                    <button 
+                                        key={index} 
+                                        onClick={() => handleAnswerOptionClick(index)}
+                                        className="text-left px-4 py-3 bg-gray-50 hover:bg-purple-50 border border-gray-200 hover:border-purple-300 rounded-lg transition-all duration-200 text-gray-700 font-medium"
+                                    >
+                                        {option}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- NEW COMPONENT: Lexicon (Glossary) ---
+        const Lexicon = () => (
+            <div className="bg-[#f5f5f5] rounded-xl p-8 mb-16 border border-gray-200">
+                <div className="flex items-center gap-3 mb-6">
+                    <div className="bg-gray-800 p-2 rounded-lg text-white">
+                        <BookIcon size={24} />
+                    </div>
+                    <h3 className="serif text-xl font-bold text-gray-900">Lexicon of Legacy</h3>
+                </div>
+                
+                <div className="grid md:grid-cols-2 gap-6">
+                    <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-orange-500">
+                        <h4 className="font-bold text-gray-800 mb-1">Rarhi Brahmin</h4>
+                        <p className="text-sm text-gray-600 leading-relaxed">
+                            A sub-caste of Bengali Brahmins who traditionally hail from the Rarh region of Bengal. Known for high literacy and administration roles. (e.g., W.C. Bonnerjee)
+                        </p>
+                    </div>
+                    <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500">
+                        <h4 className="font-bold text-gray-800 mb-1">Saraswat</h4>
+                        <p className="text-sm text-gray-600 leading-relaxed">
+                            Brahmins who trace their ancestry to the banks of the ancient Saraswati River. Known for adaptability and success in diverse fields like cricket and politics. (e.g., Sunil Gavaskar)
+                        </p>
+                    </div>
+                    <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-pink-500">
+                        <h4 className="font-bold text-gray-800 mb-1">Jnanpith Award</h4>
+                        <p className="text-sm text-gray-600 leading-relaxed">
+                            India's oldest and highest literary award instituted in 1961. Sumitranandan Pant was the first Hindi poet to receive this honor.
+                        </p>
+                    </div>
+                    <div className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-green-500">
+                        <h4 className="font-bold text-gray-800 mb-1">Madheshi</h4>
+                        <p className="text-sm text-gray-600 leading-relaxed">
+                            People of Indian origin residing in the Terai region of Nepal. Mahantha Thakur has been a key voice for their political rights.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        );
+
+        // --- Museum Case Component ---
+        const MuseumCase = ({ title, date, description, imageUrl, type, sourceUrl, sourceTitle, isPdf, exhibitId }) => (
+            <div className="mb-16">
+                <div className="flex items-center gap-3 mb-4">
+                    <div className="bg-amber-900 text-amber-50 p-2 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    </div>
+                    <div>
+                        <h3 className="serif text-xl font-bold text-gray-900">The Archives</h3>
+                        <p className="text-xs text-gray-500 uppercase tracking-widest">Exhibit No. {exhibitId}</p>
+                    </div>
+                </div>
+
+                <div className="bg-[#1a1a1a] rounded-xl overflow-hidden shadow-2xl border-4 border-amber-900/20 relative group">
+                    <div className="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent opacity-50 pointer-events-none z-20"></div>
+                    <div className="flex flex-col md:flex-row">
+                        <div className="w-full md:w-1/2 relative h-64 md:h-auto bg-black flex items-center justify-center overflow-hidden">
+                            {isPdf ? (
+                                <iframe src={`https://docs.google.com/viewer?url=${encodeURIComponent(imageUrl)}&embedded=true`} className="w-full h-full min-h-[400px]" title={title} style={{ border: 'none' }}></iframe>
+                            ) : (
+                                <>
+                                <a href={imageUrl} target="_blank" rel="noopener noreferrer" className="w-full h-full flex items-center justify-center cursor-zoom-in">
+                                    <img 
+                                        src={imageUrl} 
+                                        alt={title} 
+                                        className="max-w-full max-h-full object-contain p-4 transition-transform duration-700 group-hover:scale-110 opacity-90 group-hover:opacity-100" 
+                                    />
+                                </a>
+                                <div className="absolute bottom-4 left-4 bg-black/70 text-white text-xs px-2 py-1 rounded border border-white/20">{type}</div>
+                                </>
+                            )}
+                        </div>
+                        <div className="w-full md:w-1/2 p-8 bg-[#1a1a1a] text-amber-50 flex flex-col justify-center">
+                            <h4 className="serif text-2xl text-amber-500 mb-2">{title}</h4>
+                            <p className="text-sm text-gray-500 mb-4 font-mono uppercase tracking-wider">{date}</p>
+                            <div className="w-12 h-0.5 bg-amber-800 mb-6"></div>
+                            <p className="text-gray-400 leading-relaxed italic mb-4">"{description}"</p>
+                            {sourceUrl && (<a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-amber-700 hover:text-amber-500 transition-colors mt-auto"><ExternalLink size={12} /><span>Source: {sourceTitle || "External Archive"}</span></a>)}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const AttributeBar = ({ label, value, color }) => (
+            <div className="mb-3">
+                <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">
+                    <span>{label}</span>
+                    <span>{value}%</span>
+                </div>
+                <div className="h-2 w-full bg-gray-200 rounded-full overflow-hidden">
+                    <div className={`h-full ${color} rounded-full animate-bar`} style={{ width: `${value}%` }}></div>
+                </div>
+            </div>
+        );
+
+        const StarRating = ({ rating }) => {
+            const stars = [];
+            for (let i = 1; i <= 5; i++) {
+                if (i <= Math.floor(rating)) {
+                    stars.push(<Star key={i} size={16} className="text-yellow-400 fill-current" />);
+                } else if (i === Math.ceil(rating) && !Number.isInteger(rating)) {
+                     stars.push(<Star key={i} size={16} className="text-yellow-400 fill-current opacity-50" />);
+                } else {
+                    stars.push(<Star key={i} size={16} className="text-gray-300" />);
+                }
+            }
+            return <div className="flex gap-1 items-center">{stars} <span className="ml-2 text-sm font-bold text-gray-700">{rating}/5</span></div>;
+        };
+
+        const ProfileCard = ({ profile }) => {
+            const [copied, setCopied] = useState(false);
+
+            const handleCopy = () => {
+                const tempDiv = document.createElement("div");
+                tempDiv.innerHTML = profile.content;
+                const cleanContent = tempDiv.textContent || tempDiv.innerText;
+                const text = `${profile.name} (${profile.dates})\n${profile.tagline}\n\n${cleanContent}`;
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                } catch (err) { console.error('Fallback: Oops, unable to copy', err); }
+                document.body.removeChild(textArea);
+            };
+
+            const handleShare = async () => {
+                const shareData = {
+                    title: `The Heritage Log: ${profile.name}`,
+                    text: `Discover the story of ${profile.name} in today's Heritage Log.`,
+                    url: window.location.href
+                };
+                if (navigator.share) {
+                    try { await navigator.share(shareData); } catch (err) { console.log("Share skipped"); }
+                } else { handleCopy(); }
+            };
+
+            const profileType = profile.type || "";
+
+            return (
+                <div className="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-100 hover:shadow-xl transition-shadow duration-300 flex flex-col md:flex-row">
+                    <div className="w-full md:w-1/3 bg-slate-50 p-6 border-r border-gray-100 flex flex-col justify-between">
+                        <div>
+                            <div className="mb-6 relative">
+                                <div className="aspect-[4/3] w-full rounded-lg overflow-hidden shadow-md bg-gray-200 group">
+                                    <img 
+                                        src={profile.image} 
+                                        alt={profile.name}
+                                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                        style={{ objectPosition: profile.imagePosition || 'center' }}
+                                        onError={(e) => {
+                                            e.target.onerror = null; 
+                                            e.target.src = `https://placehold.co/400x300/e2e8f0/64748b?text=${encodeURIComponent(profile.name)}`;
+                                        }}
+                                    />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                                </div>
+                            </div>
+                            <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-3 ${profileType.includes("Birth") ? 'bg-blue-100 text-blue-800' : 'bg-gray-200 text-gray-700'}`}>
+                                {profile.type}
+                            </span>
+                            <h2 className="serif text-2xl font-bold text-gray-900 mb-1">{profile.name}</h2>
+                            <p className="text-sm text-gray-500 italic mb-4">{profile.dates}</p>
+                            <div className="space-y-2 mb-6 text-sm text-gray-700">
+                                <div className="flex items-center gap-2"><User size={14} className="text-indigo-600" /><span>{profile.community}</span></div>
+                                <div className="flex items-center gap-2"><Award size={14} className="text-indigo-600" /><span>{profile.role}</span></div>
+                            </div>
+                            <div className="mb-6">
+                                <p className="text-xs font-bold uppercase text-gray-400 mb-2">Brahminical Rating</p>
+                                <StarRating rating={profile.rating} />
+                            </div>
+                            <div>
+                                <p className="text-xs font-bold uppercase text-gray-400 mb-3">Attributes</p>
+                                {profile.attributes.map((attr, idx) => (
+                                    <AttributeBar key={idx} label={attr.label} value={attr.value} color={attr.color} />
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="w-full md:w-2/3 p-8 flex flex-col relative">
+                        <div className="flex-grow">
+                            <h3 className="serif text-xl font-bold text-gray-800 mb-2">{profile.tagline}</h3>
+                            <div className="flex items-center gap-2 text-sm text-gray-500 mb-4 border-b pb-4">
+                                <span className="font-semibold">Born:</span> {profile.location}
+                            </div>
+                            <div className="prose prose-slate text-gray-600 leading-relaxed mb-6 whitespace-pre-line" dangerouslySetInnerHTML={{ __html: profile.content }} />
+                        </div>
+                        <div className="mt-8 pt-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                            <div className="flex flex-wrap gap-3">
+                                {profile.links && profile.links.map((link, idx) => (
+                                    <a key={idx} href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors bg-indigo-50 px-3 py-1.5 rounded-full hover:bg-indigo-100">
+                                        <span>{link.title}</span><ExternalLink size={12} />
+                                    </a>
+                                ))}
+                            </div>
+                            <div className="flex gap-2">
+                                <button onClick={handleShare} className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex-shrink-0 bg-indigo-100 text-indigo-700 hover:bg-indigo-200">
+                                    <ShareIcon size={16} /> Share
+                                </button>
+                                <button onClick={handleCopy} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors flex-shrink-0 ${copied ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>
+                                    {copied ? <span className="flex items-center gap-1">Copied!</span> : <><Copy size={16} /> Copy Text</>}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const QuoteCard = () => (
+            <div className="bg-gradient-to-r from-blue-700 to-indigo-900 rounded-xl shadow-lg p-8 text-white relative overflow-hidden mb-12">
+                <div className="absolute top-0 right-0 -mt-4 -mr-4 text-indigo-500 opacity-20"><Quote size={150} /></div>
+                <div className="relative z-10 max-w-2xl">
+                    <div className="flex items-center gap-2 mb-4 text-indigo-200 uppercase tracking-widest text-xs font-bold"><Quote size={16} /><span>Quote of the Day</span></div>
+                    <blockquote className="serif text-2xl md:text-3xl font-bold leading-tight mb-6">"Democracy is about choices... but it is also about the rule of law."</blockquote>
+                    <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-indigo-400"><img src="https://tse1.explicit.bing.net/th/id/OIP.kO4TgDihLInjf2aizEgI0AHaJ4?rs=1&pid=ImgDetMain&o=7&rm=3" className="w-full h-full object-cover" /></div>
+                        <div><div className="font-bold text-lg">Arun Jaitley</div><div className="text-indigo-300 text-sm">Legal Luminary</div></div>
+                    </div>
+                </div>
+            </div>
+        );
+
+        const App = () => {
+            return (
+                <div className="min-h-screen bg-[#FDFBF7] text-gray-800 pb-20">
+                    <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
+                        <div className="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-orange-600 text-white p-2 rounded-lg"><BookOpen size={24} /></div>
+                                <div>
+                                    <a href="https://heritagelog.blogspot.com/" className="hover:text-orange-600 transition-colors">
+                                        <h1 className="serif text-xl font-bold text-gray-900 leading-none">The Heritage Log</h1>
+                                    </a>
+                                    <p className="text-xs text-gray-500 font-medium uppercase tracking-widest mt-1">December 28 Edition</p>
+                                </div>
+                            </div>
+                            <div className="hidden md:flex items-center gap-2 text-sm font-medium text-gray-500"><Calendar size={16} /><span>Today's Digest</span></div>
+                        </div>
+                    </header>
+                    <main className="max-w-4xl mx-auto px-4 py-10 space-y-12">
+                        <div className="text-center max-w-2xl mx-auto mb-12">
+                            <h2 className="serif text-3xl md:text-4xl font-bold text-gray-900 mb-4">Intellect, Strategy & Foundation</h2>
+                            <p className="text-gray-600 text-lg">Today, we honor the strategists of modern India, the founding father of the INC, and literary giants.</p>
+                        </div>
+                        
+                        <QuoteCard />
+
+                        <VedicWisdom />
+
+                        <Timeline />
+
+                        <MuseumCase 
+                            title="The Founding Photograph"
+                            date="December 28, 1885"
+                            type="Original Print"
+                            exhibitId="281225 - A"
+                            imageUrl="https://wbpscupsc.com/wp-content/uploads/2019/03/1st_INC1885.jpg"
+                            sourceUrl="https://commons.wikimedia.org/wiki/File:1st_INC_1885.jpg"
+                            sourceTitle="Wikimedia Commons"
+                            description="A rare group photograph of the 72 delegates who attended the First Session of the Indian National Congress in Bombay. Seated in the center is the first President, Womesh Chandra Bonnerjee (Rarhi Brahmin), surrounded by key figures like Dadabhai Naoroji and A.O. Hume. This image captures the moment organized Indian nationalism was born. Of the 72 delegates, 54 were Brahmins, underscoring the community's pivotal role in pioneering Indian nationalism."
+                        />
+
+                        <MuseumCase 
+                            title="The GST Gavel"
+                            date="July 1, 2017"
+                            type="Symbolic Object"
+                            exhibitId="281225 - B"
+                            imageUrl="https://tse2.mm.bing.net/th/id/OIP.2lvDl4l_48hsjk2j4b6nowHaKl?rs=1&pid=ImgDetMain&o=7&rm=3" 
+                            sourceUrl="https://en.wikipedia.org/wiki/Goods_and_Services_Tax_(India)"
+                            sourceTitle="GST Council Archives"
+                            description="The ceremonial gavel used by Arun Jaitley during the midnight launch of the Goods and Services Tax (GST) in the Central Hall of Parliament. This object symbolizes the unification of India's fragmented tax markets into a single 'One Nation, One Tax' system, a feat of fiscal diplomacy steered by Jaitley."
+                        />
+
+                        <MuseumCase 
+                            title="The 2G Judgement"
+                            date="February 2, 2012"
+                            type="Legal Document"
+                            isPdf={true}
+                            exhibitId="281225 - C"
+                            imageUrl="https://lawfullegal.in/wp-content/uploads/2025/06/JeromStuwardJ-CENTRALBUREAUOFINVESTIGATIONV.A.RAJA26OTHERS.pdf"
+                            sourceUrl="https://lawfullegal.in/wp-content/uploads/2025/06/JeromStuwardJ-CENTRALBUREAUOFINVESTIGATIONV.A.RAJA26OTHERS.pdf"
+                            sourceTitle="Full Judgment PDF: CBI V. A. RAJA & OTHERS"
+                            description="Case: Jerom Stuward J- CENTRAL BUREAU OF INVESTIGATION V. A. RAJA & OTHERS. A representation of the historic Supreme Court judgment cancelling 122 telecom licenses. This verdict was the culmination of Dr. Subramanian Swamy's relentless legal pursuit against corruption in the allocation of 2G spectrum, proving that a single determined individual can shake the foundations of power using the Constitution."
+                        />
+
+                        <div className="space-y-10">{profiles.map(profile => (<ProfileCard key={profile.id} profile={profile} />))}</div>
+
+                        <HeritageQuiz />
+                        <Lexicon />
+
+                    </main>
+                    <footer className="bg-gray-900 text-white py-12 mt-12">
+                        <div className="max-w-5xl mx-auto px-4 text-center">
+                            <a href="https://heritagelog.blogspot.com/" className="hover:text-orange-400 transition-colors inline-block">
+                                <h3 className="serif text-2xl font-bold mb-4">The Heritage Log</h3>
+                            </a>
+                            <p className="text-gray-400 mb-8 max-w-lg mx-auto">Preserving the history, achievements, and legacy of the community. Data verified for December 28.</p>
+                            <div className="text-xs text-gray-600 uppercase tracking-widest">&copy; 2025 Heritage Archives</div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
